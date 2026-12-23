@@ -1,0 +1,6 @@
+name: astrbot_plugin_her_suite
+display_name: 她 · 全套件
+desc: 把她的插件与技能收进一个 AstrBot 插件包（19 个子插件 + video-digest 技能）；数据目录与配置沿用原名。
+version: 2.0.0
+author: local
+repo: https://github.com/lmrzdklm/dsh-her-suite

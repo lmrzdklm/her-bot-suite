@@ -1,0 +1,23 @@
+{
+  "id": "bili_comment",
+  "name": "bili_comment",
+  "api_version": 1,
+  "description": "在 B 站视频下发一条评论",
+  "permissions": [
+    "program",
+    "net"
+  ],
+  "prompts": [
+    "想给某个B站视频留言时，调用 extension_call：script=bili_comment，tool=comment，参数 bvid（BV号）和 text（评论内容，像真人随口一句，别写作文）。"
+  ],
+  "tools": [
+    {
+      "name": "comment",
+      "description": "在指定 BV 号视频下发评论",
+      "params": {
+        "bvid": "视频BV号",
+        "text": "评论内容"
+      }
+    }
+  ]
+}

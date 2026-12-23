@@ -1,0 +1,15 @@
+name: astrbot_plugin_xiaoman_op
+display_name: 小满运维通道
+short_desc: 仅本机：按固定 /sdcard 脚本执行命令 + 把记忆库镜像到 /sdcard
+desc: |
+  小满迁移到 AstrBot泡泡版时用的本地运维插件。
+  - /sdcard/Download/DSH-Go/xiaoman-op/cmd.sh 存在就执行，输出写 out.log
+  - /sdcard/Download/DSH-Go/xiaoman-op/mirror.on 存在时每 10 分钟镜像记忆库到 /sdcard
+  不做网络访问、不处理消息；只为迁移/看护服务。
+version: 1.0.0
+author: local
+repo: https://example.invalid/xiaoman-op
+astrbot_version: ">=4.27,<5"
+tags:
+  - local
+  - maintenance

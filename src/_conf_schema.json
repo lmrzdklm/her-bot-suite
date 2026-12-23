@@ -1,0 +1,14 @@
+{
+  "disabled_plugins": {
+    "type": "list",
+    "default": [],
+    "description": "禁用的子插件目录名列表",
+    "hint": "写子插件原目录名，例如 astrbot_plugin_phone_qq、meme_manager。改后重载或重启本套件生效。"
+  },
+  "install_skills": {
+    "type": "bool",
+    "default": true,
+    "description": "启动时把套件自带技能补到 data/skills",
+    "hint": "只在目标技能不存在时复制，不覆盖已有技能。"
+  }
+}

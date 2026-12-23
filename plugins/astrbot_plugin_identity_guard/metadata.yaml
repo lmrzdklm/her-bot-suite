@@ -1,0 +1,15 @@
+name: astrbot_plugin_identity_guard
+display_name: 身份与规则封存
+short_desc: 把核心人格规则封存成可校验的档案，由主人审批修改，角色只能申报不能改。
+desc: |
+  借鉴人格工坊的“人工锁定”和 dsh-her-suite 的“封存/校验/改判留痕”，
+  把两 bot 的核心规则从可随便改写的提示词条目升级成：封存档案 + 哈希校验 +
+  主人审批 + 越权/篡改留痕。角色想立新规矩只能走申报工具，写入待审队列。
+version: 1.0.0
+author: local
+repo: local
+astrbot_version: ">=4.0,<5"
+tags:
+  - identity
+  - rules
+  - guard

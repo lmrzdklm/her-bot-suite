@@ -1,0 +1,14 @@
+{
+  "updated_at": "2026-12-23T04:41:52+08:00",
+  "queue": "/home/ubuntu/AstrBot/data/plugins/astrbot_plugin_long_memory_agent/review_pending.jsonl",
+  "pending": 11,
+  "pending_by_type": {
+    "fact_archive": 3,
+    "fact_supersede": 3,
+    "rule_archive": 5
+  },
+  "unreviewed_today": 1,
+  "oldest_pending": "rv-20261220013342-839176",
+  "total_entries": 28,
+  "last_action": "status"
+}

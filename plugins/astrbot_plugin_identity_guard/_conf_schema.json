@@ -1,0 +1,7 @@
+{
+  "shadow": {
+    "type": "bool",
+    "description": "影子模式：只把本来会注入的封存规则写进 shadow.jsonl，不改提示词",
+    "default": false
+  }
+}

@@ -1,0 +1,7516 @@
+{
+ "archive/daily_keeps_45": {
+  "calls": [
+   [
+    "save",
+    "daily_summary.json"
+   ]
+  ],
+  "result": [
+   null,
+   [],
+   null
+  ],
+  "sizes": {
+   "daily_summary.json": 45
+  },
+  "tails": {
+   "daily_summary.json": [
+    {
+     "date": "<TIME>",
+     "i": 44
+    },
+    {
+     "date": "<TIME>",
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [],
+      "comment_highlights": [],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 0,
+       "conversations": 0,
+       "dynamics": 0,
+       "live_events": 0,
+       "proactive_comments": 0,
+       "videos": 0
+      },
+      "dynamic_highlights": [],
+      "feedback": [],
+      "frequent_high_score_ups": [],
+      "high_score_partitions": [],
+      "live_highlights": [],
+      "mood_distribution": [],
+      "period": "<TIME>",
+      "preference_evidence": [],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": []
+     },
+     "summary": "（今日无可总结活动）",
+     "time": "<TIME>"
+    }
+   ]
+  }
+ },
+ "archive/weekly_keeps_20": {
+  "calls": [
+   [
+    "save",
+    "weekly_summary.json"
+   ]
+  ],
+  "result": [
+   null,
+   [],
+   null
+  ],
+  "sizes": {
+   "weekly_summary.json": 20
+  },
+  "tails": {
+   "weekly_summary.json": [
+    {
+     "i": 19,
+     "week": "<WEEK>"
+    },
+    {
+     "delivered": [],
+     "image_path": "",
+     "structured": {},
+     "summary": "（本周无活动，未生成）",
+     "time": "<TIME>",
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ },
+ "daily/archive_only": {
+  "calls": [
+   [
+    "model",
+    "下面是你<DAY>在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一天的日记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    500
+   ],
+   [
+    "save",
+    "daily_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "daily_summary.json": 1,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "daily_summary.json": [
+    {
+     "date": "<TIME>",
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 1,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 2
+      },
+      "dynamic_highlights": [
+       "今天的动态"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       }
+      ],
+      "period": "<TIME>",
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "daily/both": {
+  "calls": [
+   [
+    "model",
+    "下面是你<DAY>在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一天的日记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    500
+   ],
+   [
+    "qq",
+    "umo",
+    "今天看了木工，榫头很好看。",
+    []
+   ],
+   [
+    "queue",
+    "今天看了木工，榫头很好看。"
+   ],
+   [
+    "post_text",
+    "今天看了木工，榫头很好看。"
+   ],
+   [
+    "save",
+    "dynamic_log.json"
+   ],
+   [
+    "save",
+    "daily_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [
+    "QQ私信",
+    "B站动态"
+   ],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "daily_summary.json": 1,
+   "dynamic_log.json": 3,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "daily_summary.json": [
+    {
+     "date": "<TIME>",
+     "delivered": [
+      "QQ私信",
+      "B站动态"
+     ],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 1,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 2
+      },
+      "dynamic_highlights": [
+       "今天的动态"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       }
+      ],
+      "period": "<TIME>",
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    },
+    {
+     "daily_summary": true,
+     "has_image": false,
+     "image_path": "",
+     "text": "今天看了木工，榫头很好看。",
+     "time": "<TIME>"
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "daily/data_qq": {
+  "calls": [
+   [
+    "qq",
+    "umo",
+    "📅 日报 | <DAY>\n━━━━━━━━━━━━\n视频1个 · 番剧1集 · 动态1条\n📺 看的视频\n看完 1 个；没看成 1 个\n分最高：《木工抽屉》，UP 工匠，9 分，榫头好看\n🎬 追番\n《番》第1集，8 分\n💬 评论和私信\n自己去评论 1 条\n📢 动态\n发了 1 条，最近一条：今天的动态",
+    []
+   ],
+   [
+    "save",
+    "daily_summary.json"
+   ]
+  ],
+  "result": [
+   "📅 日报 | <DAY>\n━━━━━━━━━━━━\n视频1个 · 番剧1集 · 动态1条\n📺 看的视频\n看完 1 个；没看成 1 个\n分最高：《木工抽屉》，UP 工匠，9 分，榫头好看\n🎬 追番\n《番》第1集，8 分\n💬 评论和私信\n自己去评论 1 条\n📢 动态\n发了 1 条，最近一条：今天的动态",
+   [
+    "QQ私信"
+   ],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "daily_summary.json": 1,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "daily_summary.json": [
+    {
+     "date": "<TIME>",
+     "delivered": [
+      "QQ私信"
+     ],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 1,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 2
+      },
+      "dynamic_highlights": [
+       "今天的动态"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       }
+      ],
+      "period": "<TIME>",
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "📅 日报 | <DAY>\n━━━━━━━━━━━━\n视频1个 · 番剧1集 · 动态1条\n📺 看的视频\n看完 1 个；没看成 1 个\n分最高：《木工抽屉》，UP 工匠，9 分，榫头好看\n🎬 追番\n《番》第1集，8 分\n💬 评论和私信\n自己去评论 1 条\n📢 动态\n发了 1 条，最近一条：今天的动态",
+     "time": "<TIME>"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "daily/deliver_image_dynamic": {
+  "calls": [
+   [
+    "upload",
+    "a.png"
+   ],
+   [
+    "queue",
+    "今天的B站生活小结，留个轻量存档。"
+   ],
+   [
+    "post_image",
+    "今天的B站生活小结，留个轻量存档。",
+    {
+     "url": "u"
+    }
+   ],
+   [
+    "save",
+    "dynamic_log.json"
+   ]
+  ],
+  "result": [
+   "B站动态图片"
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 3,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    },
+    {
+     "daily_summary": true,
+     "has_image": true,
+     "image_path": "a.png",
+     "text": "今天的B站生活小结，留个轻量存档。",
+     "time": "<TIME>"
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "daily/deliver_image_qq": {
+  "calls": [
+   [
+    "qq",
+    "umo",
+    "今日B站生活小结",
+    [
+     "[图片:a.png]"
+    ]
+   ]
+  ],
+  "result": [
+   "QQ私信图片"
+  ],
+  "sizes": {},
+  "tails": {}
+ },
+ "daily/deliver_image_qq_broken": {
+  "calls": [
+   [
+    "qq",
+    "umo",
+    "总结",
+    []
+   ]
+  ],
+  "result": [
+   "QQ私信"
+  ],
+  "sizes": {},
+  "tails": {}
+ },
+ "daily/deliver_image_upload_fails": {
+  "calls": [
+   [
+    "upload",
+    "a.png"
+   ],
+   [
+    "queue",
+    "总结"
+   ],
+   [
+    "post_text",
+    "总结"
+   ],
+   [
+    "save",
+    "dynamic_log.json"
+   ]
+  ],
+  "result": [
+   "B站动态"
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 3,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    },
+    {
+     "daily_summary": true,
+     "has_image": false,
+     "image_path": "",
+     "text": "总结",
+     "time": "<TIME>"
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "daily/diary_third": {
+  "calls": [
+   [
+    "model",
+    "下面是你<DAY>在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第三人称写这一天，称呼用你自己的名字。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    500
+   ],
+   [
+    "save",
+    "daily_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "daily_summary.json": 1,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "daily_summary.json": [
+    {
+     "date": "<TIME>",
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 1,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 2
+      },
+      "dynamic_highlights": [
+       "今天的动态"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       }
+      ],
+      "period": "<TIME>",
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "daily/dynamic": {
+  "calls": [
+   [
+    "model",
+    "下面是你<DAY>在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一天的日记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    500
+   ],
+   [
+    "queue",
+    "今天看了木工，榫头很好看。"
+   ],
+   [
+    "post_text",
+    "今天看了木工，榫头很好看。"
+   ],
+   [
+    "save",
+    "dynamic_log.json"
+   ],
+   [
+    "save",
+    "daily_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [
+    "B站动态"
+   ],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "daily_summary.json": 1,
+   "dynamic_log.json": 3,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "daily_summary.json": [
+    {
+     "date": "<TIME>",
+     "delivered": [
+      "B站动态"
+     ],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 1,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 2
+      },
+      "dynamic_highlights": [
+       "今天的动态"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       }
+      ],
+      "period": "<TIME>",
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    },
+    {
+     "daily_summary": true,
+     "has_image": false,
+     "image_path": "",
+     "text": "今天看了木工，榫头很好看。",
+     "time": "<TIME>"
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "daily/dynamic_refused": {
+  "calls": [
+   [
+    "model",
+    "下面是你<DAY>在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一天的日记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    500
+   ],
+   [
+    "queue",
+    "今天看了木工，榫头很好看。"
+   ],
+   [
+    "save",
+    "daily_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "daily_summary.json": 1,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "daily_summary.json": [
+    {
+     "date": "<TIME>",
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 1,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 2
+      },
+      "dynamic_highlights": [
+       "今天的动态"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       }
+      ],
+      "period": "<TIME>",
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "daily/dynamic_unknown": {
+  "calls": [
+   [
+    "model",
+    "下面是你<DAY>在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一天的日记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    500
+   ],
+   [
+    "queue",
+    "今天看了木工，榫头很好看。"
+   ],
+   [
+    "save",
+    "daily_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [
+    "B站动态结果未知"
+   ],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "daily_summary.json": 1,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "daily_summary.json": [
+    {
+     "date": "<TIME>",
+     "delivered": [
+      "B站动态结果未知"
+     ],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 1,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 2
+      },
+      "dynamic_highlights": [
+       "今天的动态"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       }
+      ],
+      "period": "<TIME>",
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "daily/letter": {
+  "calls": [
+   [
+    "model",
+    "下面是你<DAY>在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称给测试主人写一封信，说说这一天。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    500
+   ],
+   [
+    "save",
+    "daily_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "daily_summary.json": 1,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "daily_summary.json": [
+    {
+     "date": "<TIME>",
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 1,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 2
+      },
+      "dynamic_highlights": [
+       "今天的动态"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       }
+      ],
+      "period": "<TIME>",
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "daily/model_fails": {
+  "calls": [
+   [
+    "model",
+    "下面是你<DAY>在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一天的日记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    500
+   ],
+   [
+    "save",
+    "daily_summary.json"
+   ]
+  ],
+  "result": [
+   null,
+   [],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "daily_summary.json": 1,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "daily_summary.json": [
+    {
+     "date": "<TIME>",
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 1,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 2
+      },
+      "dynamic_highlights": [
+       "今天的动态"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       }
+      ],
+      "period": "<TIME>",
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "（今日无可总结活动）",
+     "time": "<TIME>"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "daily/model_raises": {
+  "calls": [
+   [
+    "model",
+    "下面是你<DAY>在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一天的日记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    500
+   ]
+  ],
+  "result": [
+   null,
+   [],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "daily/no_activity": {
+  "calls": [
+   [
+    "save",
+    "daily_summary.json"
+   ]
+  ],
+  "result": [
+   null,
+   [],
+   null
+  ],
+  "sizes": {
+   "daily_summary.json": 1
+  },
+  "tails": {
+   "daily_summary.json": [
+    {
+     "date": "<TIME>",
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [],
+      "comment_highlights": [],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 0,
+       "conversations": 0,
+       "dynamics": 0,
+       "live_events": 0,
+       "proactive_comments": 0,
+       "videos": 0
+      },
+      "dynamic_highlights": [],
+      "feedback": [],
+      "frequent_high_score_ups": [],
+      "high_score_partitions": [],
+      "live_highlights": [],
+      "mood_distribution": [],
+      "period": "<TIME>",
+      "preference_evidence": [],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": []
+     },
+     "summary": "（今日无可总结活动）",
+     "time": "<TIME>"
+    }
+   ]
+  }
+ },
+ "daily/qq": {
+  "calls": [
+   [
+    "model",
+    "下面是你<DAY>在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一天的日记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    500
+   ],
+   [
+    "qq",
+    "umo",
+    "今天看了木工，榫头很好看。",
+    []
+   ],
+   [
+    "save",
+    "daily_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [
+    "QQ私信"
+   ],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "daily_summary.json": 1,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "daily_summary.json": [
+    {
+     "date": "<TIME>",
+     "delivered": [
+      "QQ私信"
+     ],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 1,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 2
+      },
+      "dynamic_highlights": [
+       "今天的动态"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       }
+      ],
+      "period": "<TIME>",
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "daily/qq_no_umo": {
+  "calls": [
+   [
+    "model",
+    "下面是你<DAY>在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一天的日记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    500
+   ],
+   [
+    "save",
+    "daily_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "daily_summary.json": 1,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "daily_summary.json": [
+    {
+     "date": "<TIME>",
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 1,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 2
+      },
+      "dynamic_highlights": [
+       "今天的动态"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       }
+      ],
+      "period": "<TIME>",
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "daily/qq_send_unknown": {
+  "calls": [
+   [
+    "model",
+    "下面是你<DAY>在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一天的日记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    500
+   ],
+   [
+    "qq",
+    "umo",
+    "今天看了木工，榫头很好看。",
+    []
+   ],
+   [
+    "save",
+    "daily_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [
+    "QQ私信结果未知"
+   ],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "daily_summary.json": 1,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "daily_summary.json": [
+    {
+     "date": "<TIME>",
+     "delivered": [
+      "QQ私信结果未知"
+     ],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 1,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 2
+      },
+      "dynamic_highlights": [
+       "今天的动态"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       }
+      ],
+      "period": "<TIME>",
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "due/daily_done_today": {
+  "calls": [],
+  "result": null,
+  "sizes": {
+   "daily_summary.json": 1
+  },
+  "tails": {
+   "daily_summary.json": [
+    {
+     "date": "<TIME>"
+    }
+   ]
+  }
+ },
+ "due/daily_off": {
+  "calls": [],
+  "result": null,
+  "sizes": {},
+  "tails": {}
+ },
+ "due/daily_right_hour": {
+  "calls": [
+   [
+    "model",
+    "下面是你<DAY>在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一天的日记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    500
+   ],
+   [
+    "save",
+    "daily_summary.json"
+   ]
+  ],
+  "result": null,
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "daily_summary.json": 1,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "daily_summary.json": [
+    {
+     "date": "<TIME>",
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 1,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 2
+      },
+      "dynamic_highlights": [
+       "今天的动态"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       }
+      ],
+      "period": "<TIME>",
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "due/daily_wrong_hour": {
+  "calls": [],
+  "result": null,
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "due/weekly_done": {
+  "calls": [],
+  "result": null,
+  "sizes": {
+   "weekly_summary.json": 1
+  },
+  "tails": {
+   "weekly_summary.json": [
+    {
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ },
+ "due/weekly_off": {
+  "calls": [],
+  "result": null,
+  "sizes": {},
+  "tails": {}
+ },
+ "due/weekly_right_day": {
+  "calls": [
+   [
+    "model",
+    "下面是你这一周（<DAY> ~ <DAY>）在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n- 《无聊开箱》，UP 甲，3分。当时的感想：一般\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一周的周记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    800
+   ],
+   [
+    "save",
+    "weekly_summary.json"
+   ]
+  ],
+  "result": null,
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4,
+   "weekly_summary.json": 1
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ],
+   "weekly_summary.json": [
+    {
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 2,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 3
+      },
+      "daily_summaries": [
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 0,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 1
+        },
+        "dynamic_highlights": [],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "无聊"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV2",
+          "mood": "无聊",
+          "partition": "数码",
+          "review": "一般",
+          "score": 3.0,
+          "score_reason": "",
+          "title": "无聊开箱",
+          "up": "甲"
+         }
+        ]
+       },
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 0
+        },
+        "dynamic_highlights": [
+         "周报"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": []
+       },
+       {
+        "bangumi_highlights": [
+         {
+          "review": "好看",
+          "title": "番"
+         }
+        ],
+        "comment_highlights": [
+         "榫头漂亮"
+        ],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 1,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 1,
+         "videos": 2
+        },
+        "dynamic_highlights": [
+         "今天的动态"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "工匠"
+         }
+        ],
+        "high_score_partitions": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "手工"
+         }
+        ],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "开心"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [
+         {
+          "count": 1,
+          "polarity": "like",
+          "strength": 0.8,
+          "type": "theme",
+          "value": "木工"
+         }
+        ],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV1",
+          "mood": "开心",
+          "partition": "手工",
+          "review": "榫头好看",
+          "score": 9.0,
+          "score_reason": "",
+          "title": "木工抽屉",
+          "up": "工匠"
+         },
+         {
+          "bvid": "BV3",
+          "mood": "",
+          "partition": "",
+          "review": "",
+          "score": 0.0,
+          "score_reason": "",
+          "title": "失败",
+          "up": ""
+         }
+        ]
+       }
+      ],
+      "dynamic_highlights": [
+       "今天的动态",
+       "周报"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       },
+       {
+        "count": 1,
+        "mood": "无聊"
+       }
+      ],
+      "period": "<WEEK>",
+      "preference_changes": [],
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV2",
+        "mood": "无聊",
+        "partition": "数码",
+        "review": "一般",
+        "score": 3.0,
+        "score_reason": "",
+        "title": "无聊开箱",
+        "up": "甲"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>",
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ },
+ "due/weekly_wrong_day": {
+  "calls": [],
+  "result": null,
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "weekly/archive_only": {
+  "calls": [
+   [
+    "model",
+    "下面是你这一周（<DAY> ~ <DAY>）在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n- 《无聊开箱》，UP 甲，3分。当时的感想：一般\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一周的周记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    800
+   ],
+   [
+    "save",
+    "weekly_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4,
+   "weekly_summary.json": 1
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ],
+   "weekly_summary.json": [
+    {
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 2,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 3
+      },
+      "daily_summaries": [
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 0,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 1
+        },
+        "dynamic_highlights": [],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "无聊"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV2",
+          "mood": "无聊",
+          "partition": "数码",
+          "review": "一般",
+          "score": 3.0,
+          "score_reason": "",
+          "title": "无聊开箱",
+          "up": "甲"
+         }
+        ]
+       },
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 0
+        },
+        "dynamic_highlights": [
+         "周报"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": []
+       },
+       {
+        "bangumi_highlights": [
+         {
+          "review": "好看",
+          "title": "番"
+         }
+        ],
+        "comment_highlights": [
+         "榫头漂亮"
+        ],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 1,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 1,
+         "videos": 2
+        },
+        "dynamic_highlights": [
+         "今天的动态"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "工匠"
+         }
+        ],
+        "high_score_partitions": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "手工"
+         }
+        ],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "开心"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [
+         {
+          "count": 1,
+          "polarity": "like",
+          "strength": 0.8,
+          "type": "theme",
+          "value": "木工"
+         }
+        ],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV1",
+          "mood": "开心",
+          "partition": "手工",
+          "review": "榫头好看",
+          "score": 9.0,
+          "score_reason": "",
+          "title": "木工抽屉",
+          "up": "工匠"
+         },
+         {
+          "bvid": "BV3",
+          "mood": "",
+          "partition": "",
+          "review": "",
+          "score": 0.0,
+          "score_reason": "",
+          "title": "失败",
+          "up": ""
+         }
+        ]
+       }
+      ],
+      "dynamic_highlights": [
+       "今天的动态",
+       "周报"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       },
+       {
+        "count": 1,
+        "mood": "无聊"
+       }
+      ],
+      "period": "<WEEK>",
+      "preference_changes": [],
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV2",
+        "mood": "无聊",
+        "partition": "数码",
+        "review": "一般",
+        "score": 3.0,
+        "score_reason": "",
+        "title": "无聊开箱",
+        "up": "甲"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>",
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ },
+ "weekly/both": {
+  "calls": [
+   [
+    "model",
+    "下面是你这一周（<DAY> ~ <DAY>）在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n- 《无聊开箱》，UP 甲，3分。当时的感想：一般\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一周的周记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    800
+   ],
+   [
+    "qq",
+    "umo",
+    "今天看了木工，榫头很好看。",
+    []
+   ],
+   [
+    "queue",
+    "今天看了木工，榫头很好看。"
+   ],
+   [
+    "post_text",
+    "今天看了木工，榫头很好看。"
+   ],
+   [
+    "save",
+    "dynamic_log.json"
+   ],
+   [
+    "save",
+    "weekly_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [
+    "QQ私信",
+    "B站动态"
+   ],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 3,
+   "proactive_log.json": 1,
+   "watch_log.json": 4,
+   "weekly_summary.json": 1
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    },
+    {
+     "has_image": false,
+     "image_path": "",
+     "text": "今天看了木工，榫头很好看。",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ],
+   "weekly_summary.json": [
+    {
+     "delivered": [
+      "QQ私信",
+      "B站动态"
+     ],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 2,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 3
+      },
+      "daily_summaries": [
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 0,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 1
+        },
+        "dynamic_highlights": [],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "无聊"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV2",
+          "mood": "无聊",
+          "partition": "数码",
+          "review": "一般",
+          "score": 3.0,
+          "score_reason": "",
+          "title": "无聊开箱",
+          "up": "甲"
+         }
+        ]
+       },
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 0
+        },
+        "dynamic_highlights": [
+         "周报"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": []
+       },
+       {
+        "bangumi_highlights": [
+         {
+          "review": "好看",
+          "title": "番"
+         }
+        ],
+        "comment_highlights": [
+         "榫头漂亮"
+        ],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 1,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 1,
+         "videos": 2
+        },
+        "dynamic_highlights": [
+         "今天的动态"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "工匠"
+         }
+        ],
+        "high_score_partitions": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "手工"
+         }
+        ],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "开心"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [
+         {
+          "count": 1,
+          "polarity": "like",
+          "strength": 0.8,
+          "type": "theme",
+          "value": "木工"
+         }
+        ],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV1",
+          "mood": "开心",
+          "partition": "手工",
+          "review": "榫头好看",
+          "score": 9.0,
+          "score_reason": "",
+          "title": "木工抽屉",
+          "up": "工匠"
+         },
+         {
+          "bvid": "BV3",
+          "mood": "",
+          "partition": "",
+          "review": "",
+          "score": 0.0,
+          "score_reason": "",
+          "title": "失败",
+          "up": ""
+         }
+        ]
+       }
+      ],
+      "dynamic_highlights": [
+       "今天的动态",
+       "周报"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       },
+       {
+        "count": 1,
+        "mood": "无聊"
+       }
+      ],
+      "period": "<WEEK>",
+      "preference_changes": [],
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV2",
+        "mood": "无聊",
+        "partition": "数码",
+        "review": "一般",
+        "score": 3.0,
+        "score_reason": "",
+        "title": "无聊开箱",
+        "up": "甲"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>",
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ },
+ "weekly/data_qq": {
+  "calls": [
+   [
+    "qq",
+    "umo",
+    "📅 周报 | <DAY> ~ <DAY>\n━━━━━━━━━━━━\n视频2个 · 番剧1集 · 动态1条\n📺 看的视频\n看完 2 个，平均 6.0 分；没看成 1 个\n分最高：《木工抽屉》，UP 工匠，9 分，榫头好看\n分最低：《无聊开箱》，UP 甲，3 分，一般\n🎬 追番\n《番》第1集，8 分\n💬 评论和私信\n自己去评论 1 条\n📢 动态\n发了 1 条，最近一条：今天的动态",
+    []
+   ],
+   [
+    "save",
+    "weekly_summary.json"
+   ]
+  ],
+  "result": [
+   "📅 周报 | <DAY> ~ <DAY>\n━━━━━━━━━━━━\n视频2个 · 番剧1集 · 动态1条\n📺 看的视频\n看完 2 个，平均 6.0 分；没看成 1 个\n分最高：《木工抽屉》，UP 工匠，9 分，榫头好看\n分最低：《无聊开箱》，UP 甲，3 分，一般\n🎬 追番\n《番》第1集，8 分\n💬 评论和私信\n自己去评论 1 条\n📢 动态\n发了 1 条，最近一条：今天的动态",
+   [
+    "QQ私信"
+   ],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4,
+   "weekly_summary.json": 1
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ],
+   "weekly_summary.json": [
+    {
+     "delivered": [
+      "QQ私信"
+     ],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 2,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 3
+      },
+      "daily_summaries": [
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 0,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 1
+        },
+        "dynamic_highlights": [],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "无聊"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV2",
+          "mood": "无聊",
+          "partition": "数码",
+          "review": "一般",
+          "score": 3.0,
+          "score_reason": "",
+          "title": "无聊开箱",
+          "up": "甲"
+         }
+        ]
+       },
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 0
+        },
+        "dynamic_highlights": [
+         "周报"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": []
+       },
+       {
+        "bangumi_highlights": [
+         {
+          "review": "好看",
+          "title": "番"
+         }
+        ],
+        "comment_highlights": [
+         "榫头漂亮"
+        ],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 1,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 1,
+         "videos": 2
+        },
+        "dynamic_highlights": [
+         "今天的动态"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "工匠"
+         }
+        ],
+        "high_score_partitions": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "手工"
+         }
+        ],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "开心"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [
+         {
+          "count": 1,
+          "polarity": "like",
+          "strength": 0.8,
+          "type": "theme",
+          "value": "木工"
+         }
+        ],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV1",
+          "mood": "开心",
+          "partition": "手工",
+          "review": "榫头好看",
+          "score": 9.0,
+          "score_reason": "",
+          "title": "木工抽屉",
+          "up": "工匠"
+         },
+         {
+          "bvid": "BV3",
+          "mood": "",
+          "partition": "",
+          "review": "",
+          "score": 0.0,
+          "score_reason": "",
+          "title": "失败",
+          "up": ""
+         }
+        ]
+       }
+      ],
+      "dynamic_highlights": [
+       "今天的动态",
+       "周报"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       },
+       {
+        "count": 1,
+        "mood": "无聊"
+       }
+      ],
+      "period": "<WEEK>",
+      "preference_changes": [],
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV2",
+        "mood": "无聊",
+        "partition": "数码",
+        "review": "一般",
+        "score": 3.0,
+        "score_reason": "",
+        "title": "无聊开箱",
+        "up": "甲"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "📅 周报 | <DAY> ~ <DAY>\n━━━━━━━━━━━━\n视频2个 · 番剧1集 · 动态1条\n📺 看的视频\n看完 2 个，平均 6.0 分；没看成 1 个\n分最高：《木工抽屉》，UP 工匠，9 分，榫头好看\n分最低：《无聊开箱》，UP 甲，3 分，一般\n🎬 追番\n《番》第1集，8 分\n💬 评论和私信\n自己去评论 1 条\n📢 动态\n发了 1 条，最近一条：今天的动态",
+     "time": "<TIME>",
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ },
+ "weekly/deliver_image_dynamic": {
+  "calls": [
+   [
+    "upload",
+    "a.png"
+   ],
+   [
+    "queue",
+    "📅 这周的B站生活周报来啦，整理成图片存档一下。"
+   ],
+   [
+    "post_image",
+    "📅 这周的B站生活周报来啦，整理成图片存档一下。",
+    {
+     "url": "u"
+    }
+   ],
+   [
+    "save",
+    "dynamic_log.json"
+   ]
+  ],
+  "result": [
+   "B站动态图片"
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 3,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    },
+    {
+     "has_image": true,
+     "image_path": "a.png",
+     "text": "📅 这周的B站生活周报来啦，整理成图片存档一下。",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "weekly/deliver_image_qq": {
+  "calls": [
+   [
+    "qq",
+    "umo",
+    "📅 本周B站生活周报",
+    [
+     "[图片:a.png]"
+    ]
+   ]
+  ],
+  "result": [
+   "QQ私信图片"
+  ],
+  "sizes": {},
+  "tails": {}
+ },
+ "weekly/deliver_image_qq_broken": {
+  "calls": [
+   [
+    "qq",
+    "umo",
+    "总结",
+    []
+   ]
+  ],
+  "result": [
+   "QQ私信"
+  ],
+  "sizes": {},
+  "tails": {}
+ },
+ "weekly/deliver_image_upload_fails": {
+  "calls": [
+   [
+    "upload",
+    "a.png"
+   ],
+   [
+    "queue",
+    "总结"
+   ],
+   [
+    "post_text",
+    "总结"
+   ],
+   [
+    "save",
+    "dynamic_log.json"
+   ]
+  ],
+  "result": [
+   "B站动态"
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 3,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    },
+    {
+     "has_image": false,
+     "image_path": "",
+     "text": "总结",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "weekly/diary_third": {
+  "calls": [
+   [
+    "model",
+    "下面是你这一周（<DAY> ~ <DAY>）在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n- 《无聊开箱》，UP 甲，3分。当时的感想：一般\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第三人称写这一周，称呼用你自己的名字。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    800
+   ],
+   [
+    "save",
+    "weekly_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4,
+   "weekly_summary.json": 1
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ],
+   "weekly_summary.json": [
+    {
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 2,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 3
+      },
+      "daily_summaries": [
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 0,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 1
+        },
+        "dynamic_highlights": [],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "无聊"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV2",
+          "mood": "无聊",
+          "partition": "数码",
+          "review": "一般",
+          "score": 3.0,
+          "score_reason": "",
+          "title": "无聊开箱",
+          "up": "甲"
+         }
+        ]
+       },
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 0
+        },
+        "dynamic_highlights": [
+         "周报"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": []
+       },
+       {
+        "bangumi_highlights": [
+         {
+          "review": "好看",
+          "title": "番"
+         }
+        ],
+        "comment_highlights": [
+         "榫头漂亮"
+        ],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 1,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 1,
+         "videos": 2
+        },
+        "dynamic_highlights": [
+         "今天的动态"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "工匠"
+         }
+        ],
+        "high_score_partitions": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "手工"
+         }
+        ],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "开心"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [
+         {
+          "count": 1,
+          "polarity": "like",
+          "strength": 0.8,
+          "type": "theme",
+          "value": "木工"
+         }
+        ],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV1",
+          "mood": "开心",
+          "partition": "手工",
+          "review": "榫头好看",
+          "score": 9.0,
+          "score_reason": "",
+          "title": "木工抽屉",
+          "up": "工匠"
+         },
+         {
+          "bvid": "BV3",
+          "mood": "",
+          "partition": "",
+          "review": "",
+          "score": 0.0,
+          "score_reason": "",
+          "title": "失败",
+          "up": ""
+         }
+        ]
+       }
+      ],
+      "dynamic_highlights": [
+       "今天的动态",
+       "周报"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       },
+       {
+        "count": 1,
+        "mood": "无聊"
+       }
+      ],
+      "period": "<WEEK>",
+      "preference_changes": [],
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV2",
+        "mood": "无聊",
+        "partition": "数码",
+        "review": "一般",
+        "score": 3.0,
+        "score_reason": "",
+        "title": "无聊开箱",
+        "up": "甲"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>",
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ },
+ "weekly/dynamic": {
+  "calls": [
+   [
+    "model",
+    "下面是你这一周（<DAY> ~ <DAY>）在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n- 《无聊开箱》，UP 甲，3分。当时的感想：一般\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一周的周记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    800
+   ],
+   [
+    "queue",
+    "今天看了木工，榫头很好看。"
+   ],
+   [
+    "post_text",
+    "今天看了木工，榫头很好看。"
+   ],
+   [
+    "save",
+    "dynamic_log.json"
+   ],
+   [
+    "save",
+    "weekly_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [
+    "B站动态"
+   ],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 3,
+   "proactive_log.json": 1,
+   "watch_log.json": 4,
+   "weekly_summary.json": 1
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    },
+    {
+     "has_image": false,
+     "image_path": "",
+     "text": "今天看了木工，榫头很好看。",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ],
+   "weekly_summary.json": [
+    {
+     "delivered": [
+      "B站动态"
+     ],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 2,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 3
+      },
+      "daily_summaries": [
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 0,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 1
+        },
+        "dynamic_highlights": [],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "无聊"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV2",
+          "mood": "无聊",
+          "partition": "数码",
+          "review": "一般",
+          "score": 3.0,
+          "score_reason": "",
+          "title": "无聊开箱",
+          "up": "甲"
+         }
+        ]
+       },
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 0
+        },
+        "dynamic_highlights": [
+         "周报"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": []
+       },
+       {
+        "bangumi_highlights": [
+         {
+          "review": "好看",
+          "title": "番"
+         }
+        ],
+        "comment_highlights": [
+         "榫头漂亮"
+        ],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 1,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 1,
+         "videos": 2
+        },
+        "dynamic_highlights": [
+         "今天的动态"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "工匠"
+         }
+        ],
+        "high_score_partitions": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "手工"
+         }
+        ],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "开心"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [
+         {
+          "count": 1,
+          "polarity": "like",
+          "strength": 0.8,
+          "type": "theme",
+          "value": "木工"
+         }
+        ],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV1",
+          "mood": "开心",
+          "partition": "手工",
+          "review": "榫头好看",
+          "score": 9.0,
+          "score_reason": "",
+          "title": "木工抽屉",
+          "up": "工匠"
+         },
+         {
+          "bvid": "BV3",
+          "mood": "",
+          "partition": "",
+          "review": "",
+          "score": 0.0,
+          "score_reason": "",
+          "title": "失败",
+          "up": ""
+         }
+        ]
+       }
+      ],
+      "dynamic_highlights": [
+       "今天的动态",
+       "周报"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       },
+       {
+        "count": 1,
+        "mood": "无聊"
+       }
+      ],
+      "period": "<WEEK>",
+      "preference_changes": [],
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV2",
+        "mood": "无聊",
+        "partition": "数码",
+        "review": "一般",
+        "score": 3.0,
+        "score_reason": "",
+        "title": "无聊开箱",
+        "up": "甲"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>",
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ },
+ "weekly/dynamic_refused": {
+  "calls": [
+   [
+    "model",
+    "下面是你这一周（<DAY> ~ <DAY>）在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n- 《无聊开箱》，UP 甲，3分。当时的感想：一般\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一周的周记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    800
+   ],
+   [
+    "queue",
+    "今天看了木工，榫头很好看。"
+   ],
+   [
+    "save",
+    "weekly_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4,
+   "weekly_summary.json": 1
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ],
+   "weekly_summary.json": [
+    {
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 2,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 3
+      },
+      "daily_summaries": [
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 0,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 1
+        },
+        "dynamic_highlights": [],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "无聊"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV2",
+          "mood": "无聊",
+          "partition": "数码",
+          "review": "一般",
+          "score": 3.0,
+          "score_reason": "",
+          "title": "无聊开箱",
+          "up": "甲"
+         }
+        ]
+       },
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 0
+        },
+        "dynamic_highlights": [
+         "周报"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": []
+       },
+       {
+        "bangumi_highlights": [
+         {
+          "review": "好看",
+          "title": "番"
+         }
+        ],
+        "comment_highlights": [
+         "榫头漂亮"
+        ],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 1,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 1,
+         "videos": 2
+        },
+        "dynamic_highlights": [
+         "今天的动态"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "工匠"
+         }
+        ],
+        "high_score_partitions": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "手工"
+         }
+        ],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "开心"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [
+         {
+          "count": 1,
+          "polarity": "like",
+          "strength": 0.8,
+          "type": "theme",
+          "value": "木工"
+         }
+        ],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV1",
+          "mood": "开心",
+          "partition": "手工",
+          "review": "榫头好看",
+          "score": 9.0,
+          "score_reason": "",
+          "title": "木工抽屉",
+          "up": "工匠"
+         },
+         {
+          "bvid": "BV3",
+          "mood": "",
+          "partition": "",
+          "review": "",
+          "score": 0.0,
+          "score_reason": "",
+          "title": "失败",
+          "up": ""
+         }
+        ]
+       }
+      ],
+      "dynamic_highlights": [
+       "今天的动态",
+       "周报"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       },
+       {
+        "count": 1,
+        "mood": "无聊"
+       }
+      ],
+      "period": "<WEEK>",
+      "preference_changes": [],
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV2",
+        "mood": "无聊",
+        "partition": "数码",
+        "review": "一般",
+        "score": 3.0,
+        "score_reason": "",
+        "title": "无聊开箱",
+        "up": "甲"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>",
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ },
+ "weekly/dynamic_unknown": {
+  "calls": [
+   [
+    "model",
+    "下面是你这一周（<DAY> ~ <DAY>）在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n- 《无聊开箱》，UP 甲，3分。当时的感想：一般\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一周的周记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    800
+   ],
+   [
+    "queue",
+    "今天看了木工，榫头很好看。"
+   ],
+   [
+    "save",
+    "weekly_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [
+    "B站动态结果未知"
+   ],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4,
+   "weekly_summary.json": 1
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ],
+   "weekly_summary.json": [
+    {
+     "delivered": [
+      "B站动态结果未知"
+     ],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 2,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 3
+      },
+      "daily_summaries": [
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 0,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 1
+        },
+        "dynamic_highlights": [],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "无聊"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV2",
+          "mood": "无聊",
+          "partition": "数码",
+          "review": "一般",
+          "score": 3.0,
+          "score_reason": "",
+          "title": "无聊开箱",
+          "up": "甲"
+         }
+        ]
+       },
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 0
+        },
+        "dynamic_highlights": [
+         "周报"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": []
+       },
+       {
+        "bangumi_highlights": [
+         {
+          "review": "好看",
+          "title": "番"
+         }
+        ],
+        "comment_highlights": [
+         "榫头漂亮"
+        ],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 1,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 1,
+         "videos": 2
+        },
+        "dynamic_highlights": [
+         "今天的动态"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "工匠"
+         }
+        ],
+        "high_score_partitions": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "手工"
+         }
+        ],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "开心"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [
+         {
+          "count": 1,
+          "polarity": "like",
+          "strength": 0.8,
+          "type": "theme",
+          "value": "木工"
+         }
+        ],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV1",
+          "mood": "开心",
+          "partition": "手工",
+          "review": "榫头好看",
+          "score": 9.0,
+          "score_reason": "",
+          "title": "木工抽屉",
+          "up": "工匠"
+         },
+         {
+          "bvid": "BV3",
+          "mood": "",
+          "partition": "",
+          "review": "",
+          "score": 0.0,
+          "score_reason": "",
+          "title": "失败",
+          "up": ""
+         }
+        ]
+       }
+      ],
+      "dynamic_highlights": [
+       "今天的动态",
+       "周报"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       },
+       {
+        "count": 1,
+        "mood": "无聊"
+       }
+      ],
+      "period": "<WEEK>",
+      "preference_changes": [],
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV2",
+        "mood": "无聊",
+        "partition": "数码",
+        "review": "一般",
+        "score": 3.0,
+        "score_reason": "",
+        "title": "无聊开箱",
+        "up": "甲"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>",
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ },
+ "weekly/letter": {
+  "calls": [
+   [
+    "model",
+    "下面是你这一周（<DAY> ~ <DAY>）在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n- 《无聊开箱》，UP 甲，3分。当时的感想：一般\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称给测试主人写一封信，说说这一周。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    800
+   ],
+   [
+    "save",
+    "weekly_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4,
+   "weekly_summary.json": 1
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ],
+   "weekly_summary.json": [
+    {
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 2,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 3
+      },
+      "daily_summaries": [
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 0,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 1
+        },
+        "dynamic_highlights": [],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "无聊"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV2",
+          "mood": "无聊",
+          "partition": "数码",
+          "review": "一般",
+          "score": 3.0,
+          "score_reason": "",
+          "title": "无聊开箱",
+          "up": "甲"
+         }
+        ]
+       },
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 0
+        },
+        "dynamic_highlights": [
+         "周报"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": []
+       },
+       {
+        "bangumi_highlights": [
+         {
+          "review": "好看",
+          "title": "番"
+         }
+        ],
+        "comment_highlights": [
+         "榫头漂亮"
+        ],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 1,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 1,
+         "videos": 2
+        },
+        "dynamic_highlights": [
+         "今天的动态"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "工匠"
+         }
+        ],
+        "high_score_partitions": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "手工"
+         }
+        ],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "开心"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [
+         {
+          "count": 1,
+          "polarity": "like",
+          "strength": 0.8,
+          "type": "theme",
+          "value": "木工"
+         }
+        ],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV1",
+          "mood": "开心",
+          "partition": "手工",
+          "review": "榫头好看",
+          "score": 9.0,
+          "score_reason": "",
+          "title": "木工抽屉",
+          "up": "工匠"
+         },
+         {
+          "bvid": "BV3",
+          "mood": "",
+          "partition": "",
+          "review": "",
+          "score": 0.0,
+          "score_reason": "",
+          "title": "失败",
+          "up": ""
+         }
+        ]
+       }
+      ],
+      "dynamic_highlights": [
+       "今天的动态",
+       "周报"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       },
+       {
+        "count": 1,
+        "mood": "无聊"
+       }
+      ],
+      "period": "<WEEK>",
+      "preference_changes": [],
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV2",
+        "mood": "无聊",
+        "partition": "数码",
+        "review": "一般",
+        "score": 3.0,
+        "score_reason": "",
+        "title": "无聊开箱",
+        "up": "甲"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>",
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ },
+ "weekly/model_fails": {
+  "calls": [
+   [
+    "model",
+    "下面是你这一周（<DAY> ~ <DAY>）在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n- 《无聊开箱》，UP 甲，3分。当时的感想：一般\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一周的周记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    800
+   ],
+   [
+    "save",
+    "weekly_summary.json"
+   ]
+  ],
+  "result": [
+   null,
+   [],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4,
+   "weekly_summary.json": 1
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ],
+   "weekly_summary.json": [
+    {
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 2,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 3
+      },
+      "daily_summaries": [
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 0,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 1
+        },
+        "dynamic_highlights": [],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "无聊"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV2",
+          "mood": "无聊",
+          "partition": "数码",
+          "review": "一般",
+          "score": 3.0,
+          "score_reason": "",
+          "title": "无聊开箱",
+          "up": "甲"
+         }
+        ]
+       },
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 0
+        },
+        "dynamic_highlights": [
+         "周报"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": []
+       },
+       {
+        "bangumi_highlights": [
+         {
+          "review": "好看",
+          "title": "番"
+         }
+        ],
+        "comment_highlights": [
+         "榫头漂亮"
+        ],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 1,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 1,
+         "videos": 2
+        },
+        "dynamic_highlights": [
+         "今天的动态"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "工匠"
+         }
+        ],
+        "high_score_partitions": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "手工"
+         }
+        ],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "开心"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [
+         {
+          "count": 1,
+          "polarity": "like",
+          "strength": 0.8,
+          "type": "theme",
+          "value": "木工"
+         }
+        ],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV1",
+          "mood": "开心",
+          "partition": "手工",
+          "review": "榫头好看",
+          "score": 9.0,
+          "score_reason": "",
+          "title": "木工抽屉",
+          "up": "工匠"
+         },
+         {
+          "bvid": "BV3",
+          "mood": "",
+          "partition": "",
+          "review": "",
+          "score": 0.0,
+          "score_reason": "",
+          "title": "失败",
+          "up": ""
+         }
+        ]
+       }
+      ],
+      "dynamic_highlights": [
+       "今天的动态",
+       "周报"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       },
+       {
+        "count": 1,
+        "mood": "无聊"
+       }
+      ],
+      "period": "<WEEK>",
+      "preference_changes": [],
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV2",
+        "mood": "无聊",
+        "partition": "数码",
+        "review": "一般",
+        "score": 3.0,
+        "score_reason": "",
+        "title": "无聊开箱",
+        "up": "甲"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "（本周无活动，未生成）",
+     "time": "<TIME>",
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ },
+ "weekly/model_raises": {
+  "calls": [
+   [
+    "model",
+    "下面是你这一周（<DAY> ~ <DAY>）在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n- 《无聊开箱》，UP 甲，3分。当时的感想：一般\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一周的周记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    800
+   ]
+  ],
+  "result": [
+   null,
+   [],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ]
+  }
+ },
+ "weekly/no_activity": {
+  "calls": [
+   [
+    "save",
+    "weekly_summary.json"
+   ]
+  ],
+  "result": [
+   null,
+   [],
+   null
+  ],
+  "sizes": {
+   "weekly_summary.json": 1
+  },
+  "tails": {
+   "weekly_summary.json": [
+    {
+     "delivered": [],
+     "image_path": "",
+     "structured": {},
+     "summary": "（本周无活动，未生成）",
+     "time": "<TIME>",
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ },
+ "weekly/qq": {
+  "calls": [
+   [
+    "model",
+    "下面是你这一周（<DAY> ~ <DAY>）在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n- 《无聊开箱》，UP 甲，3分。当时的感想：一般\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一周的周记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    800
+   ],
+   [
+    "qq",
+    "umo",
+    "今天看了木工，榫头很好看。",
+    []
+   ],
+   [
+    "save",
+    "weekly_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [
+    "QQ私信"
+   ],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4,
+   "weekly_summary.json": 1
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ],
+   "weekly_summary.json": [
+    {
+     "delivered": [
+      "QQ私信"
+     ],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 2,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 3
+      },
+      "daily_summaries": [
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 0,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 1
+        },
+        "dynamic_highlights": [],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "无聊"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV2",
+          "mood": "无聊",
+          "partition": "数码",
+          "review": "一般",
+          "score": 3.0,
+          "score_reason": "",
+          "title": "无聊开箱",
+          "up": "甲"
+         }
+        ]
+       },
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 0
+        },
+        "dynamic_highlights": [
+         "周报"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": []
+       },
+       {
+        "bangumi_highlights": [
+         {
+          "review": "好看",
+          "title": "番"
+         }
+        ],
+        "comment_highlights": [
+         "榫头漂亮"
+        ],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 1,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 1,
+         "videos": 2
+        },
+        "dynamic_highlights": [
+         "今天的动态"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "工匠"
+         }
+        ],
+        "high_score_partitions": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "手工"
+         }
+        ],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "开心"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [
+         {
+          "count": 1,
+          "polarity": "like",
+          "strength": 0.8,
+          "type": "theme",
+          "value": "木工"
+         }
+        ],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV1",
+          "mood": "开心",
+          "partition": "手工",
+          "review": "榫头好看",
+          "score": 9.0,
+          "score_reason": "",
+          "title": "木工抽屉",
+          "up": "工匠"
+         },
+         {
+          "bvid": "BV3",
+          "mood": "",
+          "partition": "",
+          "review": "",
+          "score": 0.0,
+          "score_reason": "",
+          "title": "失败",
+          "up": ""
+         }
+        ]
+       }
+      ],
+      "dynamic_highlights": [
+       "今天的动态",
+       "周报"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       },
+       {
+        "count": 1,
+        "mood": "无聊"
+       }
+      ],
+      "period": "<WEEK>",
+      "preference_changes": [],
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV2",
+        "mood": "无聊",
+        "partition": "数码",
+        "review": "一般",
+        "score": 3.0,
+        "score_reason": "",
+        "title": "无聊开箱",
+        "up": "甲"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>",
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ },
+ "weekly/qq_no_umo": {
+  "calls": [
+   [
+    "model",
+    "下面是你这一周（<DAY> ~ <DAY>）在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n- 《无聊开箱》，UP 甲，3分。当时的感想：一般\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一周的周记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    800
+   ],
+   [
+    "save",
+    "weekly_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4,
+   "weekly_summary.json": 1
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ],
+   "weekly_summary.json": [
+    {
+     "delivered": [],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 2,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 3
+      },
+      "daily_summaries": [
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 0,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 1
+        },
+        "dynamic_highlights": [],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "无聊"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV2",
+          "mood": "无聊",
+          "partition": "数码",
+          "review": "一般",
+          "score": 3.0,
+          "score_reason": "",
+          "title": "无聊开箱",
+          "up": "甲"
+         }
+        ]
+       },
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 0
+        },
+        "dynamic_highlights": [
+         "周报"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": []
+       },
+       {
+        "bangumi_highlights": [
+         {
+          "review": "好看",
+          "title": "番"
+         }
+        ],
+        "comment_highlights": [
+         "榫头漂亮"
+        ],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 1,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 1,
+         "videos": 2
+        },
+        "dynamic_highlights": [
+         "今天的动态"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "工匠"
+         }
+        ],
+        "high_score_partitions": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "手工"
+         }
+        ],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "开心"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [
+         {
+          "count": 1,
+          "polarity": "like",
+          "strength": 0.8,
+          "type": "theme",
+          "value": "木工"
+         }
+        ],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV1",
+          "mood": "开心",
+          "partition": "手工",
+          "review": "榫头好看",
+          "score": 9.0,
+          "score_reason": "",
+          "title": "木工抽屉",
+          "up": "工匠"
+         },
+         {
+          "bvid": "BV3",
+          "mood": "",
+          "partition": "",
+          "review": "",
+          "score": 0.0,
+          "score_reason": "",
+          "title": "失败",
+          "up": ""
+         }
+        ]
+       }
+      ],
+      "dynamic_highlights": [
+       "今天的动态",
+       "周报"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       },
+       {
+        "count": 1,
+        "mood": "无聊"
+       }
+      ],
+      "period": "<WEEK>",
+      "preference_changes": [],
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV2",
+        "mood": "无聊",
+        "partition": "数码",
+        "review": "一般",
+        "score": 3.0,
+        "score_reason": "",
+        "title": "无聊开箱",
+        "up": "甲"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>",
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ },
+ "weekly/qq_send_unknown": {
+  "calls": [
+   [
+    "model",
+    "下面是你这一周（<DAY> ~ <DAY>）在B站的记录。\n\n看过的视频（分数是你当时打的，满分 10）：\n- 《木工抽屉》，UP 工匠，9分。当时的感想：榫头好看\n- 《无聊开箱》，UP 甲，3分。当时的感想：一般\n追的番：\n- 《番》第1集，8分。当时的感想：好看\n你发的动态：\n- 今天的动态\n你在别人视频下面发的评论：\n- 《木工抽屉》下面：榫头漂亮\n\n用第一人称写这一周的周记。记录里没有的事不写，不写别人的隐私。直接输出正文。",
+    800
+   ],
+   [
+    "qq",
+    "umo",
+    "今天看了木工，榫头很好看。",
+    []
+   ],
+   [
+    "save",
+    "weekly_summary.json"
+   ]
+  ],
+  "result": [
+   "今天看了木工，榫头很好看。",
+   [
+    "QQ私信结果未知"
+   ],
+   null
+  ],
+  "sizes": {
+   "bangumi_watch_log.json": 2,
+   "dynamic_log.json": 2,
+   "proactive_log.json": 1,
+   "watch_log.json": 4,
+   "weekly_summary.json": 1
+  },
+  "tails": {
+   "bangumi_watch_log.json": [
+    {
+     "comment": "好",
+     "ep_index": "1",
+     "mood": "开心",
+     "review": "好看",
+     "score": 8,
+     "time": "<TIME>",
+     "title": "番"
+    },
+    {
+     "ep_index": "2",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "坏番"
+    }
+   ],
+   "dynamic_log.json": [
+    {
+     "text": "今天的动态",
+     "time": "<TIME>"
+    },
+    {
+     "text": "周报",
+     "time": "<TIME>",
+     "weekly": true
+    }
+   ],
+   "proactive_log.json": [
+    {
+     "comment": "榫头漂亮",
+     "time": "<TIME>",
+     "title": "木工抽屉"
+    }
+   ],
+   "watch_log.json": [
+    {
+     "bvid": "BV3",
+     "evaluation_status": "failed",
+     "time": "<TIME>",
+     "title": "失败"
+    },
+    {
+     "bvid": "BV4",
+     "review": "旧",
+     "score": 10,
+     "time": "<TIME>",
+     "title": "太旧"
+    }
+   ],
+   "weekly_summary.json": [
+    {
+     "delivered": [
+      "QQ私信结果未知"
+     ],
+     "image_path": "",
+     "structured": {
+      "bangumi_highlights": [
+       {
+        "review": "好看",
+        "title": "番"
+       }
+      ],
+      "comment_highlights": [
+       "榫头漂亮"
+      ],
+      "conversation_highlights": [],
+      "counts": {
+       "bangumi": 1,
+       "conversations": 0,
+       "dynamics": 2,
+       "live_events": 0,
+       "proactive_comments": 1,
+       "videos": 3
+      },
+      "daily_summaries": [
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 0,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 1
+        },
+        "dynamic_highlights": [],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "无聊"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV2",
+          "mood": "无聊",
+          "partition": "数码",
+          "review": "一般",
+          "score": 3.0,
+          "score_reason": "",
+          "title": "无聊开箱",
+          "up": "甲"
+         }
+        ]
+       },
+       {
+        "bangumi_highlights": [],
+        "comment_highlights": [],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 0,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 0,
+         "videos": 0
+        },
+        "dynamic_highlights": [
+         "周报"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [],
+        "high_score_partitions": [],
+        "live_highlights": [],
+        "mood_distribution": [],
+        "period": "<TIME>",
+        "preference_evidence": [],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": []
+       },
+       {
+        "bangumi_highlights": [
+         {
+          "review": "好看",
+          "title": "番"
+         }
+        ],
+        "comment_highlights": [
+         "榫头漂亮"
+        ],
+        "conversation_highlights": [],
+        "counts": {
+         "bangumi": 1,
+         "conversations": 0,
+         "dynamics": 1,
+         "live_events": 0,
+         "proactive_comments": 1,
+         "videos": 2
+        },
+        "dynamic_highlights": [
+         "今天的动态"
+        ],
+        "feedback": [],
+        "frequent_high_score_ups": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "工匠"
+         }
+        ],
+        "high_score_partitions": [
+         {
+          "average_score": 9.0,
+          "count": 1,
+          "name": "手工"
+         }
+        ],
+        "live_highlights": [],
+        "mood_distribution": [
+         {
+          "count": 1,
+          "mood": "开心"
+         }
+        ],
+        "period": "<TIME>",
+        "preference_evidence": [
+         {
+          "count": 1,
+          "polarity": "like",
+          "strength": 0.8,
+          "type": "theme",
+          "value": "木工"
+         }
+        ],
+        "preference_state": [],
+        "schema_version": 1,
+        "search_keywords": [],
+        "video_highlights": [
+         {
+          "bvid": "BV1",
+          "mood": "开心",
+          "partition": "手工",
+          "review": "榫头好看",
+          "score": 9.0,
+          "score_reason": "",
+          "title": "木工抽屉",
+          "up": "工匠"
+         },
+         {
+          "bvid": "BV3",
+          "mood": "",
+          "partition": "",
+          "review": "",
+          "score": 0.0,
+          "score_reason": "",
+          "title": "失败",
+          "up": ""
+         }
+        ]
+       }
+      ],
+      "dynamic_highlights": [
+       "今天的动态",
+       "周报"
+      ],
+      "feedback": [],
+      "frequent_high_score_ups": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "工匠"
+       }
+      ],
+      "high_score_partitions": [
+       {
+        "average_score": 9.0,
+        "count": 1,
+        "name": "手工"
+       }
+      ],
+      "live_highlights": [],
+      "mood_distribution": [
+       {
+        "count": 1,
+        "mood": "开心"
+       },
+       {
+        "count": 1,
+        "mood": "无聊"
+       }
+      ],
+      "period": "<WEEK>",
+      "preference_changes": [],
+      "preference_evidence": [
+       {
+        "count": 1,
+        "polarity": "like",
+        "strength": 0.8,
+        "type": "theme",
+        "value": "木工"
+       }
+      ],
+      "preference_state": [],
+      "schema_version": 1,
+      "search_keywords": [],
+      "video_highlights": [
+       {
+        "bvid": "BV1",
+        "mood": "开心",
+        "partition": "手工",
+        "review": "榫头好看",
+        "score": 9.0,
+        "score_reason": "",
+        "title": "木工抽屉",
+        "up": "工匠"
+       },
+       {
+        "bvid": "BV2",
+        "mood": "无聊",
+        "partition": "数码",
+        "review": "一般",
+        "score": 3.0,
+        "score_reason": "",
+        "title": "无聊开箱",
+        "up": "甲"
+       },
+       {
+        "bvid": "BV3",
+        "mood": "",
+        "partition": "",
+        "review": "",
+        "score": 0.0,
+        "score_reason": "",
+        "title": "失败",
+        "up": ""
+       }
+      ]
+     },
+     "summary": "今天看了木工，榫头很好看。",
+     "time": "<TIME>",
+     "week": "<WEEK>"
+    }
+   ]
+  }
+ }
+}

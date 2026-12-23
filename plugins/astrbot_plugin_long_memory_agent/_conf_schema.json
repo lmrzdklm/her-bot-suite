@@ -1,0 +1,970 @@
+{
+  "enabled": {
+    "type": "bool",
+    "description": "启用插件",
+    "default": true
+  },
+  "body_shadow_mode": {
+    "type": "bool",
+    "description": "身体影子（影子模式：推进体感+记日志，暂不注入提示词）",
+    "default": false
+  },
+  "body_shadow_inject": {
+    "type": "bool",
+    "description": "身体影子注入提示词（需 body_shadow_mode 打开；先看一天日志再开）",
+    "default": false
+  },
+  "her_home_enabled": {
+    "type": "bool",
+    "description": "她自己的家：事件流/便条/作品/翻回来（关掉就不给她这套工具）",
+    "default": false
+  },
+  "her_home_dir": {
+    "type": "string",
+    "description": "她自己的家目录（本机 /root/her_home/小满，云端 /home/ubuntu/her_home/小鱼；留空=~/her_home）",
+    "default": ""
+  },
+  "decay_shadow_enabled": {
+    "type": "bool",
+    "description": "三层温度影子：每轮把语义/身体/家三层温度打一行日志（只观察，不参与排序）",
+    "default": false
+  },
+  "support_score_shadow_enabled": {
+    "type": "bool",
+    "description": "证据分影子 C=s/(s+2)：每轮把候选的支持分/档位打一行日志（只观察，不写库、不改排序、不进 prompt）",
+    "default": false
+  },
+  "attitude_shadow_enabled": {
+    "type": "bool",
+    "description": "好感/态度两维影子：小步 EMA + 漂移 + 相关性折扣，只记影子文件打日志（不动 user_affinity）",
+    "default": false
+  },
+  "sister_chat_group": {
+    "type": "string",
+    "description": "姐妹群群号：在这个群里允许小满/小鱼互相接话（留空=关闭；连聊封顶后等真人说话再重置）",
+    "default": ""
+  },
+  "sister_chat_max_turns": {
+    "type": "int",
+    "description": "姐妹群连聊封顶：连续收到对方 bot 多少条就闭嘴（默认 8）",
+    "default": 8
+  },
+  "owner_ids": {
+    "type": "list",
+    "description": "主人 QQ 号（可多个）：主人的要求优先执行；主人还能让 bot 自查/修改本插件配置、看运行日志",
+    "default": []
+  },
+  "enable_voice_reply": {
+    "type": "bool",
+    "description": "允许 bot 在群里发 AI 语音（TTS；需要 SnowLuma 的 AI 语音能力，默认关闭）",
+    "default": false
+  },
+  "tts_provider": {
+    "type": "string",
+    "description": "语音合成方式：snowluma（用网关自带 AI 语音）/ custom（用你自己填的 TTS 接口）",
+    "default": "snowluma"
+  },
+  "tts_api_url": {
+    "type": "string",
+    "description": "自定义 TTS 接口地址（如 http://127.0.0.1:9880/tts 或 https://api.example.com/v1/audio/speech）",
+    "default": ""
+  },
+  "tts_api_key": {
+    "type": "string",
+    "description": "自定义 TTS 的 API Key（以 Bearer 头发送；不需要就留空）",
+    "default": ""
+  },
+  "tts_api_model": {
+    "type": "string",
+    "description": "模型名（有的服务需要，如 tts-1；不需要就留空）",
+    "default": ""
+  },
+  "tts_api_voice": {
+    "type": "string",
+    "description": "音色名/ID（按你的 TTS 服务文档填；留空用服务端默认）",
+    "default": ""
+  },
+  "tts_api_format": {
+    "type": "string",
+    "description": "音频格式：mp3 / wav / ogg / opus / aac / amr（按服务端支持填）",
+    "default": "mp3"
+  },
+  "tts_api_timeout": {
+    "type": "float",
+    "description": "自定义 TTS 请求超时（秒），超时就用文字回复",
+    "default": 20.0
+  },
+  "voice_character": {
+    "type": "string",
+    "description": "AI 语音音色 id（留空=自动取第一个可用音色；可用 napcat_catalog 查 get_ai_characters）",
+    "default": ""
+  },
+  "group_whitelist": {
+    "type": "list",
+    "description": "允许完整存储和自主聊天的QQ群号",
+    "items": {
+      "type": "string"
+    },
+    "default": []
+  },
+  "judge_provider_id": {
+    "type": "string",
+    "description": "自主回复判定模型；留空使用当前模型",
+    "_special": "select_provider",
+    "default": ""
+  },
+  "reply_provider_id": {
+    "type": "string",
+    "description": "回复与Agent模型；留空使用当前模型",
+    "_special": "select_provider",
+    "default": ""
+  },
+  "summary_provider_id": {
+    "type": "string",
+    "description": "分层压缩模型；留空回退回复模型",
+    "_special": "select_provider",
+    "default": ""
+  },
+  "summary_p0_enabled": {
+    "type": "bool",
+    "description": "billion-context P0 第一期：三层摘要提示词 + 摘要头/refs/open_objectives（默认关；关着时压缩行为与旧版一致）",
+    "default": false
+  },
+  "embedding_provider_id": {
+    "type": "string",
+    "description": "可选Embedding Provider ID；AstrBot 4.28没有embedding选择器",
+    "default": ""
+  },
+  "persona_id": {
+    "type": "string",
+    "description": "自主回复/定时任务使用的AstrBot人格ID（人格管理页可见）；留空则用插件内置拟人风格",
+    "default": ""
+  },
+  "vision_provider_id": {
+    "type": "string",
+    "description": "看图用的视觉模型Provider ID；留空则让回复模型直接看图（需模型有视觉能力）",
+    "_special": "select_provider",
+    "default": ""
+  },
+  "recent_message_limit": {
+    "type": "int",
+    "description": "注入最近消息数",
+    "default": 30
+  },
+  "catalog_limit": {
+    "type": "int",
+    "description": "总体记忆目录条数",
+    "default": 24
+  },
+  "summary_limit": {
+    "type": "int",
+    "description": "注入分层摘要数（L1/L2/L3 全含，跨会话带出处）",
+    "default": 14
+  },
+  "summary_prefer_current": {
+    "type": "bool",
+    "description": "注入摘要优先当前会话（不够再按新鲜度补其它会话）；关掉=旧口径纯新鲜度",
+    "default": true
+  },
+  "evidence_limit": {
+    "type": "int",
+    "description": "注入精确证据数",
+    "default": 12
+  },
+  "context_char_budget": {
+    "type": "int",
+    "description": "动态记忆最大字符预算（默认 16000：够用又省 token；调大更聪明但更贵）",
+    "default": 16000
+  },
+  "context_detail_level": {
+    "type": "int",
+    "description": "上下文详细程度（压缩档次）：1=紧凑 2=精简 3=标准 4=详细。档次越高，注入的工具清单、记忆摘要、最近消息与证据越多（更聪明也更费 token）；越低越省。调低档次会先立即压缩一次记忆，再按更短的上下文运行；调高从下一轮起生效。提示词注入不受此档次影响。",
+    "default": 3
+  },
+  "compression_batch_size": {
+    "type": "int",
+    "description": "L1压缩消息批次",
+    "default": 40
+  },
+  "memory_sync_minutes": {
+    "type": "int",
+    "description": "记忆同步间隔（分钟）：新消息积压超过这么久就立刻压成摘要，让它跨会话的记忆保持及时（0=只在攒够批次时压缩）",
+    "default": 5
+  },
+  "autonomous_sample_rate": {
+    "type": "float",
+    "description": "普通消息进入判定模型的概率",
+    "default": 0.35
+  },
+  "batch_window_min_seconds": {
+    "type": "int",
+    "description": "自主判定攒批窗口下限秒数：非@群消息先缓冲，隔一段随机时间（15~60秒）才统一判定一次",
+    "default": 15
+  },
+  "batch_window_max_seconds": {
+    "type": "int",
+    "description": "自主判定攒批窗口上限秒数，每批在窗口区间内随机取值",
+    "default": 60
+  },
+  "batch_max_messages": {
+    "type": "int",
+    "description": "攒批缓冲条数上限，攒满立即统一判定（防刷屏时等太久）",
+    "default": 10
+  },
+  "wake_merge_seconds": {
+    "type": "float",
+    "description": "唤醒合并窗口（秒）：@/私聊连发的消息在窗口内会并入同一次回复，像真人一样一起读完再回（防抖：每条新消息都会把窗口往后推；0=关闭，逐条即回）",
+    "default": 4.0
+  },
+  "wake_merge_max_seconds": {
+    "type": "float",
+    "description": "唤醒合并上限（秒）：从第一条唤醒消息起最多等这么久一定开口，防止对方一直连发导致永远不回",
+    "default": 15.0
+  },
+  "group_cooldown_seconds": {
+    "type": "int",
+    "description": "群自主互动冷却秒数",
+    "default": 180
+  },
+  "user_cooldown_seconds": {
+    "type": "int",
+    "description": "用户自主互动冷却秒数",
+    "default": 300
+  },
+  "max_actions_per_hour": {
+    "type": "int",
+    "description": "每群每小时自主动作上限",
+    "default": 8
+  },
+  "max_random_wait_seconds": {
+    "type": "int",
+    "description": "自主回复最大随机等待秒数",
+    "default": 15
+  },
+  "quiet_start_hour": {
+    "type": "int",
+    "description": "静默开始小时（本地时区）",
+    "default": 1
+  },
+  "quiet_end_hour": {
+    "type": "int",
+    "description": "静默结束小时（本地时区）",
+    "default": 7
+  },
+  "sticker_learning": {
+    "type": "bool",
+    "description": "学习NapCat图片表情；默认关闭",
+    "default": false
+  },
+  "sticker_max_bytes": {
+    "type": "int",
+    "description": "单个表情最大字节",
+    "default": 8000000
+  },
+  "sticker_max_count": {
+    "type": "int",
+    "description": "表情库最大数量",
+    "default": 2000
+  },
+  "reactions_enabled": {
+    "type": "bool",
+    "description": "允许NapCat消息表情回应",
+    "default": true
+  },
+  "pokes_enabled": {
+    "type": "bool",
+    "description": "允许NapCat戳一戳回应",
+    "default": true
+  },
+  "allowed_emoji_ids": {
+    "type": "list",
+    "description": "可由模型选择的消息表情ID",
+    "items": {
+      "type": "string"
+    },
+    "default": [
+      "76",
+      "124",
+      "144"
+    ]
+  },
+  "dashboard_base_url": {
+    "type": "string",
+    "description": "AstrBot Dashboard API地址，默认仅允许回环地址",
+    "default": "http://127.0.0.1:6185"
+  },
+  "dashboard_api_key": {
+    "type": "string",
+    "description": "仅授予plugin和skill scope的API Key",
+    "secret": true,
+    "default": ""
+  },
+  "allow_arbitrary_plugin_urls": {
+    "type": "bool",
+    "description": "允许官方市场外URL安装（高风险）",
+    "default": false
+  },
+  "agent_max_steps": {
+    "type": "int",
+    "description": "Agent最大工具步数（网页操作/过验证等多步任务需要较大值，默认40）",
+    "default": 40
+  },
+  "tool_timeout_seconds": {
+    "type": "int",
+    "description": "单个工具超时",
+    "default": 60
+  },
+  "llm_timeout_seconds": {
+    "type": "int",
+    "description": "LLM调用超时",
+    "default": 180
+  },
+  "enable_qq_tools": {
+    "type": "bool",
+    "description": "允许LLM自主使用QQ工具（好友、群、资料、撤回等）",
+    "default": true
+  },
+  "enable_qzone": {
+    "type": "bool",
+    "description": "允许LLM自主管理QQ空间（发布、点赞、评论、删除）",
+    "default": true
+  },
+  "enable_media_archive": {
+    "type": "bool",
+    "description": "自动保存白名单群的图片/文件/链接到本地",
+    "default": true
+  },
+  "enable_scheduler": {
+    "type": "bool",
+    "description": "允许LLM自行创建和执行定时任务（新闻、说说等）",
+    "default": true
+  },
+  "max_sequence_segments": {
+    "type": "int",
+    "description": "一次自主回复最多连续消息数",
+    "default": 6
+  },
+  "sequence_char_limit": {
+    "type": "int",
+    "description": "一次自主回复总字符上限",
+    "default": 2000
+  },
+  "typing_chars_per_second": {
+    "type": "float",
+    "description": "拟人打字速度（字符/秒）",
+    "default": 8.0
+  },
+  "max_typing_delay_seconds": {
+    "type": "float",
+    "description": "单个气泡最多等多少秒（打字模拟上限；设 0 完全不模拟打字）",
+    "default": 8.0
+  },
+  "inter_segment_delay_seconds": {
+    "type": "float",
+    "description": "连发气泡之间的间隔（秒）",
+    "default": 0.4
+  },
+  "max_sequences_per_hour": {
+    "type": "int",
+    "description": "全部会话每小时最多发多少串回复（防刷屏总闸，超了会静默丢回复）",
+    "default": 120
+  },
+  "media_max_file_mb": {
+    "type": "int",
+    "description": "单个媒体/下载文件上限(MB)",
+    "default": 15
+  },
+  "media_total_mb": {
+    "type": "int",
+    "description": "媒体归档总容量上限(MB)",
+    "default": 1024
+  },
+  "web_fetch_max_mb": {
+    "type": "int",
+    "description": "网页抓取内容上限(MB)",
+    "default": 5
+  },
+  "gateway_max_per_hour": {
+    "type": "int",
+    "description": "QQ发送类动作每小时上限",
+    "default": 40
+  },
+  "self_reflect_interval_hours": {
+    "type": "int",
+    "description": "长周期自我打理间隔（小时）：总结记忆/发说说/改资料/换状态（0=关闭）",
+    "default": 6
+  },
+  "mood_update_minutes": {
+    "type": "int",
+    "description": "情绪自更新间隔（分钟）：定期根据最近生活刷新自己的心情，心情与签名明显不搭时顺手换个性签名（0=关闭）",
+    "default": 60
+  },
+  "enable_private_memory": {
+    "type": "bool",
+    "description": "允许私聊进入统一记忆与回复链路",
+    "default": true
+  },
+  "auto_handle_requests": {
+    "type": "bool",
+    "description": "记录好友申请/群邀请等事件供LLM主动查询处理",
+    "default": true
+  },
+  "proactive_interval_minutes": {
+    "type": "int",
+    "description": "短巡查间隔（分钟）：查通知/梳理话题/参与聊天/私聊（0=关闭）",
+    "default": 15
+  },
+  "heartbeat_interval_seconds": {
+    "type": "int",
+    "description": "心跳间隔秒数：拟人事件循环每隔一会醒来一次，执行到点日程/闲时消遣/潜水看群（0=关闭）",
+    "default": 120
+  },
+  "hobby_projects_enabled": {
+    "type": "bool",
+    "description": "长期项目/爱好进度（借 companion）：按生活活动累计分钟、中断可续、完成记里程碑；默认关",
+    "default": false
+  },
+  "idle_actions_per_hour": {
+    "type": "int",
+    "description": "闲时消遣每小时上限（逛空间/戳人/私聊/搜新闻等）",
+    "default": 4
+  },
+  "plan_interval_hours": {
+    "type": "int",
+    "description": "自主规划周期（小时）：每隔几小时把未来一段时间排成具体日程",
+    "default": 6
+  },
+  "origin_wake_prefixes": {
+    "type": "string",
+    "description": "原版兼容：以这些前缀开头的消息直通 AstrBot 原生命令与插件命令（逗号分隔，如 /,小夜；默认 /）",
+    "default": "/"
+  },
+  "text_to_image_threshold": {
+    "type": "int",
+    "description": "长文本转图阈值：文本字符数超过此值自动调用 text_to_image 渲染成图片发送（0=禁用）",
+    "default": 500
+  },
+  "style_learn_hours": {
+    "type": "int",
+    "description": "说话风格学习周期（小时）：每隔几小时用 LLM 总结群友的口头禅与语气存入风格档案，回复时自动模仿（0=关闭）",
+    "default": 3
+  },
+  "system_prompt_folding": {
+    "type": "string",
+    "description": "system 提示词兜底：有的模型/网关会把 system 消息整条丢掉（提示词、JSON 格式要求全失效，表现是模型答非所问、学什么都学不成）。auto=自动探测并按需把规则搬进用户消息；always=总是搬（最稳，但模型两边都看会稍多花 token）；off=不搬",
+    "default": "auto",
+    "options": [
+      "auto",
+      "always",
+      "off"
+    ]
+  },
+  "enable_silence_followup": {
+    "type": "bool",
+    "description": "聊天生动性：话说到一半对方一直不回时，按节奏追问（越等越急、最多追问 4 次、静默时段不发、对方一回来立刻清空）",
+    "default": true
+  },
+  "import_learn_chars": {
+    "type": "int",
+    "description": "快速学习（导入聊天记录）单次喂给模型的字符上限，**独立于正常回复的上下文预算**——可以设到模型支持的最大上下文（如 100 万 token 的模型可设 50 万～90 万）。设得越大，一次导入学得越多、API 调用次数越少",
+    "default": 96000
+  },
+  "browser_auto_install": {
+    "type": "bool",
+    "description": "插件启动时自动检测并安装浏览器环境（pip 走清华镜像、chromium 内核走 npmmirror 镜像，只装 chromium 保持轻量）；关闭后仅检测上报",
+    "default": true
+  },
+  "auto_install_deps": {
+    "type": "bool",
+    "description": "允许按需自动 pip 安装可选依赖（pandas/matplotlib/pypdf/flask）——用到表格、画图、读 PDF、跑小程序时才会装，走清华镜像。关掉后这些工具会提示缺依赖、由你自己手动安装。",
+    "default": true
+  },
+  "subagent_enabled": {
+    "type": "bool",
+    "description": "启用子agent：主agent可并行派发子任务（批量看图分析、整理资料、执行多步子任务等），执行型子agent拥有除浏览器外的全部工具，结果由主agent汇总",
+    "default": true
+  },
+  "subagent_provider_id": {
+    "type": "string",
+    "description": "子agent使用的模型 ID（留空则与主模型一致）",
+    "default": ""
+  },
+  "subagent_tools_enabled": {
+    "type": "bool",
+    "description": "执行型子agent：子agent自带除浏览器外的全部工具（ssh/python_exec/文件/发媒体等），真正动手干活而不是只出分析（无事件上下文的定时派发仍走单次分析）",
+    "default": true
+  },
+  "decision_subagent_enabled": {
+    "type": "bool",
+    "description": "决策子agent：判定器认为需要时（needs_plan），回复前先派一个只读子agent做需求梳理（自由形式的理解与执行建议，无固定任务分类），注入主agent上下文由其自主执行",
+    "default": true
+  },
+  "decision_subagent_max_steps": {
+    "type": "int",
+    "description": "决策子agent最多工具步数（只读核查用，不需要太大）",
+    "default": 6
+  },
+  "browser_persist": {
+    "type": "bool",
+    "description": "浏览器持久化：用磁盘用户数据目录（browser_profile）保存 cookies/登录态/页面状态，像真浏览器一样跨重启保留（仍是无头轻量的 chromium）；关闭则每次用临时会话",
+    "default": true
+  },
+  "browser_executable_path": {
+    "type": "string",
+    "description": "可选：手动指定浏览器可执行文件（完整 chrome.exe，而非 headless_shell）。留空自动探测 ms-playwright 下的完整 chromium。当安全软件拦截 headless_shell.exe 导致截图超时时，指到 ...\\ms-playwright\\chromium-<版本>\\chrome-win64\\chrome.exe 即可",
+    "default": ""
+  },
+  "browser_headful": {
+    "type": "bool",
+    "description": "浏览器用有头模式（真的开一个窗口，需要服务器上有桌面会话，比如你挂着 RDP）。有些站点会把无头浏览器当成机器人直接卡住，截图一直超时的话把它打开试试。",
+    "default": false
+  },
+  "ssh_host": {
+    "type": "string",
+    "description": "【实验性功能】SSH 远程运维的主机 IP 或域名（留空则整体不启用）。接口与行为仍可能随版本调整，不建议在生产环境依赖；目前仅面向 Ubuntu 机器",
+    "default": ""
+  },
+  "ssh_port": {
+    "type": "int",
+    "description": "SSH 端口",
+    "default": 22
+  },
+  "ssh_user": {
+    "type": "string",
+    "description": "SSH 登录用户名（如 ubuntu / root）",
+    "default": ""
+  },
+  "ssh_password": {
+    "type": "string",
+    "description": "【实验性功能】SSH 登录密码（必填，否则 SSH 功能不启用）",
+    "secret": true,
+    "default": ""
+  },
+  "ssh_notes": {
+    "type": "text",
+    "description": "【实验性功能】SSH 机器注释：说明该机器的配置、网络限制、开放端口等，会作为上下文交给 LLM/子agent 参考（例：4C8G Ubuntu22.04，仅开放 22/80/443，国内访问需用清华镜像）",
+    "default": ""
+  },
+  "ssh_command_timeout": {
+    "type": "int",
+    "description": "单条 SSH 命令超时秒数",
+    "default": 60
+  },
+  "ssh_agent_max_steps": {
+    "type": "int",
+    "description": "单个 SSH 子agent最多自主执行的步数上限",
+    "default": 30
+  },
+  "evolution_iterations": {
+    "type": "int",
+    "description": "GEPA 提示词进化代数（每代变异4个候选，消耗较多token；evolve_prompt 工具用）",
+    "default": 4
+  },
+  "standing_orders": {
+    "type": "text",
+    "description": "常备指令（standing orders）：每轮对话自动注入给 bot 的长期行动授权，如'每周五整理一份群聊总结发出来'。留空关闭",
+    "default": ""
+  },
+  "program_port": {
+    "type": "int",
+    "description": "studio 本机端口：designer 渲染窗口与 programmer 小程序共用（127.0.0.1，被占用会自动+1）",
+    "default": 8765
+  },
+  "program_ttl_minutes": {
+    "type": "int",
+    "description": "单个 program 进程存活时间（分钟）：到期自动停止，代码与数据保留，可随时重启",
+    "default": 10
+  },
+  "self_learning_enabled": {
+    "type": "bool",
+    "description": "技能自学习：一段够重的工作结束后安静复盘，把可复用流程固化成技能（写进数据目录并热加载）",
+    "default": true
+  },
+  "self_learning_min_seconds": {
+    "type": "int",
+    "description": "自学习触发阈值：本轮工作耗时超过该秒数才会复盘（默认 60）",
+    "default": 60
+  },
+  "task_concurrency": {
+    "type": "int",
+    "description": "任务队列并发数：同一时刻最多跑几个任务（同会话始终串行，队列式）",
+    "default": 2
+  },
+  "task_tick_seconds": {
+    "type": "int",
+    "description": "任务队列取件节拍（秒）：每隔多久检查一次到点的任务",
+    "default": 15
+  },
+  "task_queue_enabled": {
+    "type": "bool",
+    "description": "任务队列常驻执行器：开启后每隔几秒检查到点的任务并执行（一切皆任务：回复/agent/工具/通知/总结）",
+    "default": true
+  },
+  "fast_reply_enabled": {
+    "type": "bool",
+    "description": "快慢分层：纯应和/确认类短消息改走轻量模型（默认关；只对 fast_reply_scope_ids 里的群生效）",
+    "default": false
+  },
+  "fast_reply_provider_id": {
+    "type": "string",
+    "description": "快慢分层用的轻量模型；留空默认 dashscope/qwen3.8-flash",
+    "_special": "select_provider",
+    "default": ""
+  },
+  "fast_reply_scope_ids": {
+    "type": "list",
+    "description": "允许走轻量模型的群号白名单（空=不启用）",
+    "items": {
+      "type": "string"
+    },
+    "default": []
+  },
+  "voice_local_model": {
+    "type": "string",
+    "description": "本地预生成语音库音色：xl=昔涟 / kq=刻晴 / off=关闭（命中缓存直接发 wav，不走云端 TTS）",
+    "default": "xl"
+  },
+  "voice_auto_prob": {
+    "type": "float",
+    "description": "自然发语音的概率（0~1，0=关）：主人的私聊里，每轮按这个概率抽一次；抽中时她挑一句缓存原句用语音回，不用再让她说「用语音」",
+    "default": 0.3
+  },
+  "voice_auto_cooldown_seconds": {
+    "type": "int",
+    "description": "两次自动语音之间的最短间隔（秒），防止连着发语音",
+    "default": 300
+  },
+  "private_allow_ids": {
+    "type": "list",
+    "description": "私聊必回白名单：填 QQ 号后，只有这些人的私聊会回，其他陌生人的私聊直接忽略；留空 = 不限制（谁都能私聊）",
+    "items": {
+      "type": "string"
+    },
+    "default": []
+  },
+  "context_lean_mode": {
+    "type": "bool",
+    "description": "小注入模式：每轮只注入锚点（现在几点／当前会话近况／自己刚说的话／最近几条原文／1 条最相关事实／群风格与人物骨架），其余细节让模型用 memory_catalog、search_chat_history、group_memory 等工具现查。默认关；改这个不用改别的。",
+    "default": false
+  },
+  "context_lean_budget": {
+    "type": "int",
+    "description": "小注入模式的字符预算（默认 2100；实测锚点 1650-2000，留余量避免截断掉锤子）",
+    "default": 2100
+  },
+  "time_humanize": {
+    "type": "bool",
+    "description": "注入给模型的时间用人话（刚刚/3 小时前/昨天/上周/三个月前），不裸时间戳；关掉=旧口径 MM-DD HH:MM",
+    "default": true
+  },
+  "current_index_enabled": {
+    "type": "bool",
+    "description": "每次注入一段 ≤1200 字的「现行索引」（她现在认定的事/关系/进行中），原文摘要不进提示；关掉=不注入",
+    "default": true
+  },
+  "current_index_budget": {
+    "type": "int",
+    "description": "现行索引的字数上限（默认 1200）",
+    "default": 1200
+  },
+  "volatile_guard_mode": {
+    "type": "string",
+    "description": "易变信息黑名单：off=关；log=只打日志不拦；block=写入前直接拦（现价/临时/今天几点这类）",
+    "default": "log"
+  },
+  "retrieval_router_mode": {
+    "type": "string",
+    "description": "检索前规则闸：off=关；log=只记录本会跳过哪些；on=寒暄/空句不跑向量检索",
+    "default": "on"
+  },
+  "promotion_guard_mode": {
+    "type": "string",
+    "description": "晋升护栏（无证据不得 ACTIVE）：off=关；log=只记录；on=低置信推测先记 candidate 不自动注入",
+    "default": "log"
+  },
+  "promotion_min_confidence": {
+    "type": "float",
+    "description": "置信度低于这个值的推测类记忆进 candidate（默认 0.55）",
+    "default": 0.55
+  },
+  "write_verify_enabled": {
+    "type": "bool",
+    "description": "记忆写后回读复核：写完下一轮装配时核对是否真的进了上下文，只打日志+落盘",
+    "default": true
+  },
+  "wake_verify_enabled": {
+    "type": "bool",
+    "description": "投递验真（借 dsh-wanwan 1.2）：自主/定时任务跑完后只认非只读工具真的执行成功；只记日志和任务结果，不自动重跑",
+    "default": false
+  },
+  "empty_wake_filter_enabled": {
+    "type": "bool",
+    "description": "空醒过滤（借 dsh-wanwan 1.2）：群巡查前先看自上次后有没有新消息/新事件，没有就跳过不叫模型（省 token）",
+    "default": false
+  },
+  "growth_gate_enabled": {
+    "type": "bool",
+    "description": "压缩增量门槛：待压消息太少就先不压（省一次压缩调用、避免压碎进行中的对话）；关掉=旧行为",
+    "default": true
+  },
+  "growth_min_messages": {
+    "type": "int",
+    "description": "待压 L1 少于这么多条就先不压（默认 6）",
+    "default": 6
+  },
+  "compression_receipt_enabled": {
+    "type": "bool",
+    "description": "压缩回执：每次压缩落一条 receipt（输入ID/输出摘要ID/字数），便于事后核对没压丢",
+    "default": true
+  },
+  "context_watermark_enabled": {
+    "type": "bool",
+    "description": "上下文水位影子：从每次响应的 usage 学「已经成功发过多大的 prompt」，只在日志里报压力（默认开，不改行为）",
+    "default": true
+  },
+  "context_watermark_enforce": {
+    "type": "bool",
+    "description": "上下文水位执行态（默认关）：压力高时缩注入预算、供应商报上下文溢出立刻压缩一次并把水位回退到溢出点之下；先看几天影子日志再开",
+    "default": false
+  },
+  "context_usage_lean_mode": {
+    "type": "string",
+    "description": "按上下文占用率切小注入（借 whalelife）：off=不看；log=影子只打日志；on=压力 tight/over 时自动切小注入。默认 log，先看日志再开。",
+    "default": "log"
+  },
+  "compression_no_progress_skip": {
+    "type": "bool",
+    "description": "压缩无收益跳过（借 dsh-stream-agent）：上次压缩没让内容变小就记 compaction-no-progress，并把下次积压门槛抬高，少付无效压缩的 token",
+    "default": true
+  },
+  "certainty_tiers_enabled": {
+    "type": "bool",
+    "description": "置信三档：注入的每条记忆带 tier=确定/大概/听说，大概和听说要用不确定语气、缺信息先反问；关掉=旧口径",
+    "default": true
+  },
+  "interest_fatigue_enabled": {
+    "type": "bool",
+    "description": "24h 疲劳：24 小时内刚提过的兴趣打 0.5 折（少重复提同一件事）；关掉=只看累计分",
+    "default": true
+  },
+  "fatigue_window_hours": {
+    "type": "float",
+    "description": "疲劳窗口（小时，默认 24）",
+    "default": 24.0
+  },
+  "memory_capacity_enabled": {
+    "type": "bool",
+    "description": "记忆容量闸（借 SurfCore 记忆卡 80/90/100%）：超阈值打日志告警，90% 起自动合并旧摘要回收容量；关掉=不跑",
+    "default": true
+  },
+  "memory_catalog_cap": {
+    "type": "int",
+    "description": "记忆账本容量上限（条，默认 1200）",
+    "default": 1200
+  },
+  "memory_summary_cap": {
+    "type": "int",
+    "description": "摘要容量上限（条，默认 2000）",
+    "default": 2000
+  },
+  "memory_capacity_warn_pct": {
+    "type": "int",
+    "description": "容量告警阈值（%，默认 80）",
+    "default": 80
+  },
+  "memory_capacity_compact_pct": {
+    "type": "int",
+    "description": "自动合并阈值（%，默认 90）",
+    "default": 90
+  },
+  "memory_archive_enabled": {
+    "type": "bool",
+    "description": "记忆冷归档（2026-12-04）：容量到 90% 起把「已被上层摘要消费掉的旧摘要」和「长期没被想起的低重要性旧账本条目」标成 cold —— 不再自动注入、不计入容量，但行和内容都保留，检索/面板/导出仍可拉起；关掉=只告警不归档",
+    "default": true
+  },
+  "memory_archive_summary_keep_days": {
+    "type": "int",
+    "description": "摘要冷归档窗口（天，默认 14；只归档 level 1/2 且已被更高层摘要消费的节点）",
+    "default": 14
+  },
+  "memory_archive_catalog_keep_days": {
+    "type": "int",
+    "description": "账本冷归档窗口（天，默认 30）",
+    "default": 30
+  },
+  "memory_archive_catalog_importance": {
+    "type": "float",
+    "description": "账本冷归档重要性上限（0–1，默认 0.6；只归档 importance 不超过它的条目，且必须 recall_count=0、reinforce_count=0）",
+    "default": 0.6
+  },
+  "memory_archive_batch": {
+    "type": "int",
+    "description": "单次心跳最多冷归档多少条（默认 500，避免一次改太多行）",
+    "default": 500
+  },
+  "token_budget_enabled": {
+    "type": "bool",
+    "description": "每日 token 额度硬闸（借 SurfCore token-budget）：到额度就停模型调用并打日志；关掉=只统计不拦",
+    "default": true
+  },
+  "token_daily_cap": {
+    "type": "int",
+    "description": "每日 token 上限（prompt+completion，0=不设上限只统计；建议先看一天实际用量再设）",
+    "default": 0
+  },
+  "token_warn_pct": {
+    "type": "int",
+    "description": "额度提醒阈值（%，默认 80；到 100% 硬停）",
+    "default": 80
+  },
+  "token_price_prompt_per_m": {
+    "type": "float",
+    "description": "输入 token 单价（元/百万，0=不估成本）",
+    "default": 0.0
+  },
+  "token_price_completion_per_m": {
+    "type": "float",
+    "description": "输出 token 单价（元/百万，0=不估成本）",
+    "default": 0.0
+  },
+  "purpose_risk_enabled": {
+    "type": "bool",
+    "description": "目的机制·风险维：未回复/刚被拦/临近静默/载体故障/敏感话题会压低抽样权重，极端风险直接不发",
+    "default": true
+  },
+  "purpose_risk_max": {
+    "type": "float",
+    "description": "风险维硬停线（0.3~1.0，默认 0.85；风险≥它就放弃这轮主动）",
+    "default": 0.85
+  },
+  "carrier_mutex_enabled": {
+    "type": "bool",
+    "description": "目的机制·载体互斥：一个 tick 只用一个载体（私聊/群/朋友圈），冷却期内不换着发",
+    "default": true
+  },
+  "carrier_mutex_gap": {
+    "type": "int",
+    "description": "载体互斥冷却（秒，默认 1800）",
+    "default": 1800
+  },
+  "receipt_watchdog_enabled": {
+    "type": "bool",
+    "description": "目的机制·回执看门狗：主动发出后 20 分钟没回执就标记失败并降速",
+    "default": true
+  },
+  "receipt_timeout_min": {
+    "type": "int",
+    "description": "回执超时（分钟，默认 20）",
+    "default": 20
+  },
+  "compaction_idle_gate_enabled": {
+    "type": "bool",
+    "description": "压缩闲置边界闸（借 qq-dsh-bridge）：只在会话安静满下面的分钟数、且上次压缩后又有新消息时才整理记忆；聊天正热不压（少花模型调用，也不在对话中途改摘要）。关掉＝旧行为（一有积压就压）。",
+    "default": true
+  },
+  "compaction_idle_min": {
+    "type": "int",
+    "description": "压缩闲置门槛（分钟）：会话最后一条消息距今 ≥ 这个数才允许整理记忆。默认 30；设 0 等于不设闲置门。",
+    "default": 30
+  },
+  "self_note_enabled": {
+    "type": "bool",
+    "description": "自我叙述层 selfNote（借 qq-dsh-bridge 第四层记忆）：它会把自己「怎么变的、对谁看法怎么变的」写成一两句存起来；不每轮注入，只在会话边界（隔了下面那么久）第一次想起来时给一次。关掉＝不写也不注入。",
+    "default": true
+  },
+  "self_note_max_items": {
+    "type": "int",
+    "description": "selfNote 最多存几条（超出按时间淘汰最旧的；同句重复只刷新时间）。默认 40。",
+    "default": 40
+  },
+  "self_note_session_gap_min": {
+    "type": "int",
+    "description": "会话边界（分钟）：距上次注入 selfNote 超过这个时间，才把自我叙述注入一次。默认 180（3 小时）。",
+    "default": 180
+  },
+  "self_note_inject_max_items": {
+    "type": "int",
+    "description": "每次注入最多带几条 selfNote（按最新取）。默认 8。",
+    "default": 8
+  },
+  "token_ledger_enabled": {
+    "type": "bool",
+    "description": "token 账本分项（借 qq-dsh-bridge）：记录 prompt/completion 与缓存命中/未命中 token，每 20 轮心跳打一行「今日总量 + 缓存命中率 + 估算成本」。只统计，不影响调用。",
+    "default": true
+  },
+  "token_cached_price_ratio": {
+    "type": "float",
+    "description": "缓存命中的输入 token 按原价的几折计入成本估算（0~1，默认 1.0 不打折；多数 provider 缓存价更低，可设 0.1~0.5）。只影响账本估算，不拦调用。",
+    "default": 1.0
+  },
+  "pin_title_shadow_enabled": {
+    "type": "bool",
+    "description": "钉子影子（冷掉的旧事只留标题，先只打日志）",
+    "default": true
+  },
+  "pin_title_enabled": {
+    "type": "bool",
+    "description": "钉子注入（把「只剩标题的旧事」放进上下文；先看影子字数再开）",
+    "default": false
+  },
+  "cold_start_topn": {
+    "type": "int",
+    "description": "冷启动每板块 Top-N（0=不开注入，只影子）",
+    "default": 0
+  },
+  "cold_start_gap_hours": {
+    "type": "float",
+    "description": "冷启动判定：距上条消息几小时算断了",
+    "default": 6
+  },
+  "cold_start_topn_shadow": {
+    "type": "bool",
+    "description": "冷启动影子（只统计会多注入几条/几个字）",
+    "default": true
+  },
+  "bus_shadow_enabled": {
+    "type": "bool",
+    "description": "状态总线影子（钉子/冷启动/预算串起来算一次，只打日志）",
+    "default": true
+  },
+  "emotion_hint_enabled": {
+    "type": "bool",
+    "description": "组合情绪语气提示（每轮在动态备注里加一句语气方向，不出现情绪名）",
+    "default": true
+  },
+  "cue_prefetch_enabled": {
+    "type": "bool",
+    "description": "cue 预检索：每轮先用当前消息检索 1-3 条记忆注入（默认关；开前先看 cue_prefetch shadow）",
+    "default": false
+  },
+  "cue_prefetch_top": {
+    "type": "int",
+    "description": "cue 预检索最多注入几条",
+    "default": 3
+  },
+  "cue_prefetch_min_score": {
+    "type": "float",
+    "description": "cue 预检索最低相关分（0-1）",
+    "default": 0.35
+  },
+  "cue_prefetch_semantic_floor": {
+    "type": "float",
+    "description": "词法零命中走语义兜底时的绝对余弦阈值（低于则拒答不注入；0=不设闸）",
+    "default": 0.55
+  },
+  "cue_prefetch_timeout_ms": {
+    "type": "int",
+    "description": "cue 预检索超时毫秒，超时放弃不注入",
+    "default": 800
+  },
+  "reality_layer_mode": {
+    "type": "string",
+    "description": "现实层（借佳佳海马体）：记忆分事实/发言/假设/虚构；off=关，log=只记录（默认），on=假设/虚构不自动注入并降为 candidate",
+    "default": "log"
+  },
+  "topic_coords_mode": {
+    "type": "string",
+    "description": "固定主题坐标（借佳佳海马体）：先定位再决定 cue 预检索注不注；off=关，log=只记录（默认），on=本轮未定位则拒注入、跨轴候选丢弃",
+    "default": "log"
+  }
+}

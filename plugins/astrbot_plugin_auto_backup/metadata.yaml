@@ -1,0 +1,11 @@
+name: astrbot_plugin_auto_backup
+display_name: 每日自动备份
+desc: 每天凌晨自动备份 AstrBot 数据（配置、数据库、记忆、插件），自动清理只保留最近 7 份。支持 /backup 手动备份、/backup list 查看列表。
+help: /backup 立即备份 | /backup list 查看备份
+version: 1.0.0
+author: local
+repo: local
+support_platforms:
+  - aiocqhttp
+  - webchat
+astrbot_version: ">=4.0.0"

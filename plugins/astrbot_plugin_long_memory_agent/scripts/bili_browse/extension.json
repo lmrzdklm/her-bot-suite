@@ -1,0 +1,39 @@
+{
+  "id": "bili_browse",
+  "name": "bili_browse",
+  "display_name": "B站浏览（热门/搜索/详情）",
+  "description": "看B站热门、搜视频、查视频详情。想\"去B站看看\"\"找点好玩的\"时用它。",
+  "version": "1.0.0",
+  "when_to_use": "主人说去刷B站、看看有啥好玩的、搜个视频、或者你自己想找点东西看的时候",
+  "prompts": [
+    "想上B站看东西时，调用 extension_call：script=bili_browse，tool=popular 看热门（参数 limit 默认8）。",
+    "想搜特定题材：extension_call：script=bili_browse，tool=search，参数 keyword 和 limit。",
+    "拿到结果后挑一两个真有意思的，用你自己的话在群里提一句，带标题或UP主名，别提\"接口\"\"API\"。",
+    "搜索被风控（返回 code=-412 之类）就换 popular，或者这次就算了，别在群里抱怨。"
+  ],
+  "tools": [
+    {
+      "name": "popular",
+      "description": "B站热门视频列表",
+      "params": {
+        "limit": "返回几条，默认8"
+      }
+    },
+    {
+      "name": "search",
+      "description": "搜B站视频",
+      "params": {
+        "keyword": "关键词",
+        "limit": "返回几条，默认8"
+      }
+    },
+    {
+      "name": "detail",
+      "description": "查某个视频的详情和简介",
+      "params": {
+        "bvid": "视频BV号"
+      }
+    }
+  ],
+  "permissions": []
+}

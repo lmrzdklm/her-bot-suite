@@ -1,0 +1,11 @@
+name: astrbot_plugin_owner_config
+display_name: 主人配置台
+desc: 主人专属：只有配置在 admins_id 里的主人才能通过聊天读写 AstrBot 全部配置（切模型、改参数、浏览配置项），其他人一律拒绝。
+help: 发 /cfg 查看用法
+version: 1.0.0
+author: local
+repo: local
+support_platforms:
+  - aiocqhttp
+  - webchat
+astrbot_version: ">=4.0.0"

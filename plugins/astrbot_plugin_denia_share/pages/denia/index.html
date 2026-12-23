@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>希望解析器</title>
+    <!--
+      稳定入口：本页只负责按 WEBUI_STYLE 选择界面，不承载任何业务布局。
+      经典界面随插件提供；达妮娅的泡泡工坊从独立主题仓库安装到 studio/，未安装时回退经典界面。
+    -->
+    <link rel="stylesheet" href="./bootstrap.css" />
+  </head>
+  <body>
+    <div id="denia-boot" class="denia-boot" role="status" aria-live="polite">
+      <div class="denia-boot-card">
+        <span class="denia-boot-mark" aria-hidden="true"></span>
+        <p class="denia-boot-title">希望解析器</p>
+        <p class="denia-boot-text">正在载入管理界面…</p>
+        <span class="denia-boot-spinner" aria-hidden="true"></span>
+        <p class="denia-boot-fallback">
+          打不开？<a id="denia-boot-recovery" href="?ui=classic">直接进入经典界面</a>
+        </p>
+      </div>
+    </div>
+    <noscript>
+      <p class="denia-boot-noscript">
+        管理页面需要 JavaScript。请在浏览器中启用后刷新；如果仍然无法打开，请检查插件是否已启用。
+      </p>
+    </noscript>
+    <script type="module" src="./bootstrap.js"></script>
+  </body>
+</html>

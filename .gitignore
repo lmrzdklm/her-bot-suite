@@ -1,0 +1,6 @@
+suite/
+removed-plugins-*/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
