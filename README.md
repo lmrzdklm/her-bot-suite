@@ -59,6 +59,23 @@ python3 scripts/install_suite.py --root ... --install-deps
 
 子插件自己的配置仍在 `data/config/<原目录名>_config.json`，原样读写，不用迁移。
 
+## 任务分区与联动
+
+18 个子插件按任务归 6 个区（详见 [docs/PLUGIN_ZONES.md](docs/PLUGIN_ZONES.md)）：
+
+| 区 | 子插件 |
+| --- | --- |
+| 身份与规则 | identity_guard |
+| 记忆与人格 | long_memory_agent |
+| 群聊互动与社交 | AstrNa、pokepro、denia_share、meme_manager、memewiki |
+| B站与内容 | bilibili_ai_bot、browse_bridge、listen_music、matsuko_cover、qzone_ultra、get_px |
+| 文档与办公 | office_assistant |
+| 运维与治理 | auto_backup、cost_control、owner_config、xiaoman_op |
+
+已落地联动：identity_guard 与 long_memory 共用规则库/冲突检测；browse_bridge 只读
+bilibili_ai_bot 库把看过的视频带进对话；xiaoman_op / auto_backup / cost_control 覆盖全部
+子插件；宿主 her_suite 按 manifest（条目带 `zone` 字段）加载与停用。候补联动见文档。
+
 ## 机制（给维护者）
 
 AstrBot 一个插件目录只认一个 Star 类。宿主 `main.py` 在 `HerSuitePlugin.__init__` 里：

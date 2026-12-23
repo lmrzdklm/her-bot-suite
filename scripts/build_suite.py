@@ -41,6 +41,37 @@ REQUIRES = {
     "astrbot_plugin_xiaoman_op": ["/sdcard/Download/DSH-Go/xiaoman-op"],
 }
 
+# 任务分区（2026-12-24 主人要求）：每个子插件按它「主要干什么」归到唯一一个区，
+# 写进 manifest，面板/文档/脚本都能按区看。跨区联动见 docs/PLUGIN_ZONES.md。
+ZONES: dict[str, str] = {
+    "astrbot_plugin_identity_guard": "identity",
+    "astrbot_plugin_long_memory_agent": "memory",
+    "astrbot_plugin_AstrNa": "social",
+    "astrbot_plugin_pokepro": "social",
+    "astrbot_plugin_denia_share": "social",
+    "meme_manager": "social",
+    "astrbot_plugin_memewiki": "social",
+    "astrbot_plugin_bilibili_ai_bot": "content",
+    "astrbot_plugin_browse_bridge": "content",
+    "astrbot_plugin_listen_music": "content",
+    "astrbot_plugin_matsuko_cover": "content",
+    "astrbot_plugin_qzone_ultra": "content",
+    "astrbot_plugin_get_px": "content",
+    "astrbot_plugin_office_assistant": "office",
+    "astrbot_plugin_auto_backup": "ops",
+    "astrbot_plugin_cost_control": "ops",
+    "astrbot_plugin_owner_config": "ops",
+    "astrbot_plugin_xiaoman_op": "ops",
+}
+ZONE_NAMES: dict[str, str] = {
+    "identity": "身份与规则",
+    "memory": "记忆与人格",
+    "social": "群聊互动与社交",
+    "content": "B站与内容",
+    "office": "文档与办公",
+    "ops": "运维与治理",
+}
+
 # 合并依赖时手工归一化的重复包（满足所有子插件的下界）。
 REQUIREMENT_OVERRIDES = {
     "aiohttp": "aiohttp>=3.13.2,<4",
@@ -138,11 +169,15 @@ def build() -> None:
             "has_schema": (src / "_conf_schema.json").exists(),
             "requires": REQUIRES.get(src.name, []),
             "rewrites": rewrites,
+            "zone": {
+                "id": ZONES.get(src.name, "unzoned"),
+                "name": ZONE_NAMES.get(ZONES.get(src.name, "unzoned"), "未分区"),
+            },
         }
         manifest_entries.append(entry)
         print(
             f"vendored {src.name:38} v{entry['version']:10} "
-            f"schema={entry['has_schema']} rewrites={rewrites}"
+            f"zone={entry['zone']['id']:8} schema={entry['has_schema']} rewrites={rewrites}"
         )
 
     (SUITE_DIR / "manifest.json").write_text(

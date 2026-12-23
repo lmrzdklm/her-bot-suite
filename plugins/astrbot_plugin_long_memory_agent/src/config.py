@@ -51,6 +51,31 @@ def hippocampus_options() -> tuple[str, str]:
     return _ACTIVE_HIPPOCAMPUS_OPTIONS
 
 
+# ── 低频对话者不记（2026-12-24）：硬闸开关 + 窗口 + 发言阈值 + 豁免号 ──
+# 同样走快照：from_mapping 刷新，low_freq_gate 惰性取；默认开启。
+_ACTIVE_LOW_FREQ_OPTIONS: tuple[bool, int, int, frozenset[str]] = (
+    True, 30, 10, frozenset())
+
+
+def low_freq_options() -> tuple[bool, int, int, frozenset[str]]:
+    """返回 (enabled, window_days, min_messages, exempt_ids)。"""
+    return _ACTIVE_LOW_FREQ_OPTIONS
+
+
+def _flag(value: Any, default: bool = True) -> bool:
+    """bool 配置：兼容 WebUI 的字符串/None；认不出来就回默认。"""
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    text = str(value).strip().lower()
+    if text in ("0", "false", "off", "no"):
+        return False
+    if text in ("1", "true", "on", "yes"):
+        return True
+    return default
+
+
 @dataclass(slots=True)
 class PluginConfig:
     enabled: bool
@@ -552,6 +577,13 @@ class PluginConfig:
         global _ACTIVE_HIPPOCAMPUS_OPTIONS
         _ACTIVE_HIPPOCAMPUS_OPTIONS = (_cfg.reality_layer_mode,
                                        _cfg.topic_coords_mode)
+        global _ACTIVE_LOW_FREQ_OPTIONS
+        _ACTIVE_LOW_FREQ_OPTIONS = (
+            _flag(d.get("low_freq_memory_guard"), True),
+            _int(d.get("low_freq_window_days"), 30, 1, 365),
+            _int(d.get("low_freq_min_messages"), 10, 1, 100000),
+            frozenset(owners | private_allow),
+        )
         return _cfg
 
     def allows_group(self, group_id: str | int | None) -> bool:

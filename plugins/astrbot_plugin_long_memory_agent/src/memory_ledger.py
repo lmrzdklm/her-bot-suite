@@ -199,6 +199,18 @@ class MemoryLedger:
         except Exception:
             pass
         await self.storage._validate_owned(scope_id, "message_identities", "message_id", evidence)
+        # 2026-12-24 主人规则：对话频率少的人，有关 TA 的记忆不记（兜底闸，覆盖摘要压缩等自动写入）。
+        try:
+            from .low_freq_gate import block_reason as _lf_block
+            _lf_reason = await _lf_block(self.storage, subject=subject, value=value,
+                                         evidence_ids=evidence)
+        except Exception as _lf_err:
+            logger.info("长程记忆：低频闸检查异常，按原行为放行：%s", str(_lf_err)[:120])
+            _lf_reason = ""
+        if _lf_reason:
+            logger.info("长程记忆：低频对话者记忆不记，拒绝落库（%s）| %s|%s",
+                        _lf_reason, str(subject)[:24], kind)
+            raise ValueError("低频对话者记忆不记：" + _lf_reason)
         # 2026-12-03 晋升护栏（审计 §2.4）：先定来源与是否降级，再走质量门/合并。
         # log 模式只打日志、status 不变；on 模式 status 改 candidate 并跳过合并（不污染既有 active 行）。
         source_type = str(proposal.get("source_type", "observed")).strip().lower()

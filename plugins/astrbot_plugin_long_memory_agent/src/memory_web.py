@@ -222,12 +222,29 @@ class MemoryWeb:
         """
         db = self.storage._conn()
         now = utc_now()
+        # 2026-12-24 主人规则：低频对话者不建人物节点（记忆网也不给 TA 建档案）。
+        low_uids: set[str] = set()
+        try:
+            from .low_freq_gate import low_freq_ids as _lf_ids
+            _uids = [
+                str((spec.get("meta") or {}).get("uid") or "")
+                for spec in nodes
+                if str(spec.get("kind") or "") == "person"
+            ]
+            if _uids:
+                low_uids = await _lf_ids(self.storage, _uids)
+        except Exception:
+            low_uids = set()
         # 同键节点先去重（后出现的覆盖标签/元数据，与逐条 upsert 的净效果一致）
         unique_nodes: dict[str, Mapping[str, Any]] = {}
         for spec in nodes:
             key = str(spec.get("key") or "")
             if not key:
                 continue
+            if str(spec.get("kind") or "") == "person":
+                _uid = str((spec.get("meta") or {}).get("uid") or "")
+                if _uid and _uid in low_uids:
+                    continue
             # 群娱乐噪声（签到/抽卡/表情包/称号…）不进记忆网：用户明确不要这类记忆
             _label = str(spec.get("label") or "")
             _canon = str(spec.get("canonical") or "")

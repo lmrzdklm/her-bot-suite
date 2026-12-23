@@ -63,6 +63,7 @@ from .src.dashboard_client import DashboardClient
 from .src.decision import DecisionEngine
 from .src.emotions import MoodStore
 from .src.noise_filter import is_noise, is_bot_self
+from .src.low_freq_gate import block_reason as _low_freq_block, is_low_freq as _is_low_freq_user
 from .src.wake_window import window_seconds as wake_window_seconds
 from .src.web_recall import WebAssocRecall
 from .src.extensions import ExtensionError, ExtensionRegistry
@@ -11406,7 +11407,7 @@ class LongMemoryAgentPlugin(Star):
         report: dict[str, Any] = {"impressions": 0, "profiles": 0, "attempted": 0,
                                   "skip_no_samples": 0, "unparsed": 0, "failed": 0,
                                   "call_failed": 0, "provider": "", "input_chars": 0,
-                                  "calls": 0}
+                                  "calls": 0, "skip_low_freq": 0}
         provider = provider or await self._import_learn_provider()
         if not provider:
             report["skip"] = "没有可用的模型（先配置判定/回复模型，或启用 AstrBot 默认模型）"
@@ -11427,6 +11428,13 @@ class LongMemoryAgentPlugin(Star):
             if len(texts) < 3:
                 report["skip_no_samples"] += 1
                 continue
+            # 2026-12-24：低频对话者不建印象/人物档案。
+            try:
+                if await _is_low_freq_user(self.storage, uin):
+                    report["skip_low_freq"] += 1
+                    continue
+            except Exception:
+                pass
             wanted.append((uin, str(group.senders.get(uin, uin)), texts))
         report["attempted"] = len(wanted)
         # **一次调用给一批人写印象**（原来是 1 人 1 次，8 人就是 8 次串行调用）
@@ -12736,6 +12744,12 @@ class LongMemoryAgentPlugin(Star):
             for user_id, texts in list(by_user.items())[:4]:
                 if len(texts) < 6:
                     continue
+                # 2026-12-24：低频对话者不建人物档案。
+                try:
+                    if await _is_low_freq_user(self.storage, user_id):
+                        continue
+                except Exception:
+                    pass
                 profile = await self.storage.get_person_profile(user_id, scope_id)
                 existing = "\n".join(profile.get("points") or []) or "（还没有）"
                 try:
@@ -14655,6 +14669,19 @@ class LongMemoryAgentPlugin(Star):
                 or is_bot_self(str(subject or "")) or is_bot_self(str(value or ""))):
             logger.info("长程记忆：拒绝写入违反记忆规则的条目（%s）", str(subject or "")[:20])
             return (compact_json({"ok": False, "reason": "这类群娱乐信息或机器人自身运行细节不需要记住（主人定的记忆规则）"}, 800))
+        # 2026-12-24 主人规则：对话频率少的人，有关 TA 的记忆不记（硬闸）。
+        try:
+            _lf_reason = await _low_freq_block(
+                self.storage, subject=str(subject or ""), value=str(value or ""),
+                evidence_ids=[str(x) for x in (evidence_ids or [])])
+        except Exception as _lf_err:
+            logger.info("长程记忆：低频闸检查异常，按原行为放行：%s", str(_lf_err)[:120])
+            _lf_reason = ""
+        if _lf_reason:
+            logger.info("长程记忆：低频对话者记忆不记，拒绝提案（%s）| %s",
+                        _lf_reason, str(subject or "")[:20])
+            return (compact_json({"ok": False, "reason": "没记：" + _lf_reason +
+                                  "。主人定的规矩——对话频率少的人，有关 TA 的记忆不记。"}, 800))
         facade = await self._memory_facade(event)
         proposal = {"kind": kind, "subject": subject, "value": value,
                     "evidence_ids": list(evidence_ids)[:16], "confidence": confidence,
