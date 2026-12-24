@@ -62,6 +62,7 @@ ZONES: dict[str, str] = {
     "astrbot_plugin_cost_control": "ops",
     "astrbot_plugin_owner_config": "ops",
     "astrbot_plugin_xiaoman_op": "ops",
+    "astrbot_plugin_home_bridge": "social",
 }
 ZONE_NAMES: dict[str, str] = {
     "identity": "身份与规则",
