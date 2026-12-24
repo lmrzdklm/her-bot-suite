@@ -165,7 +165,14 @@ class MediaArchive:
             await self._conn().commit()
 
     async def total_bytes(self) -> int:
-        row = await self._conn().execute("SELECT COALESCE(SUM(size),0) AS n FROM media WHERE status='saved'")
+        # 同一张图重发/转发会按不同 source_message_id 记多条引用行，指向同一个
+        # path；按行求和会把一份文件重复计数、提前撞上限（已知问题：归档明明
+        # 没满却一直 skipped，回复说看不到图）。按文件路径去重后再算占用。
+        row = await self._conn().execute(
+            "SELECT COALESCE(SUM(size),0) AS n FROM ("
+            "SELECT MAX(size) AS size FROM media WHERE status='saved' "
+            "GROUP BY CASE WHEN path <> '' THEN path ELSE item_id END)"
+        )
         data = await row.fetchone()
         await row.close()
         return int(data["n"]) if data else 0

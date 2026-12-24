@@ -146,6 +146,7 @@ from .src.onebot import (
     send_poke,
     set_msg_emoji_like,
 )
+from .src.image_reply import image_only_note, strip_image_note_label
 from .src.prompts import (
     DECISION_SYSTEM_PROMPT,
     MEMORY_TRUST_POLICY,
@@ -4013,11 +4014,17 @@ class LongMemoryAgentPlugin(Star):
                     context_data.get("note", "")
                     + " 本次消息附带图片，已直接提供给你查看。"
                 ).strip()
-        if image_only:
-            context_data["note"] = (
-                "当前消息是图片或表情，你看不到它的内容。除非最近对话强烈需要回应，"
-                "否则选择 ignore 或 reaction（emoji_id 必须在白名单内）。"
+        image_description = str(context_data.get("image_description") or "").strip()
+        if not image_description and image_only and self.settings.vision_provider_id:
+            # 媒体归档满了/失败时 _message_images 拿不到图，但后台转述可能已写入
+            # image-note 派生消息，或还能直接抓一次图；别让回复说“看不见/只看见链接”。
+            image_description = await self._image_description_for_message(
+                event, scope_id, message_id
             )
+            if image_description:
+                context_data["image_description"] = image_description
+        if image_only:
+            context_data["note"] = image_only_note(image_description, image_urls)
         try:
             _ident = self._recognize_lookup(str(event.get_sender_id() or ""))
             if _ident:
@@ -4660,6 +4667,41 @@ class LongMemoryAgentPlugin(Star):
             logger.warning("长程记忆：读取已归档图片失败：%s", str(error)[:150])
             return []
 
+    async def _image_description_for_message(
+        self, event: AstrMessageEvent, scope_id: str, message_id: str
+    ) -> str:
+        """当前图片消息的转述：优先取后台已写入的 image-note，没有再直接抓图转述。"""
+        if self.storage is not None:
+            try:
+                note = await self.storage.find_by_upstream(
+                    scope_id, f"image-note:{message_id}"
+                )
+                text = strip_image_note_label(getattr(note, "text", "") if note else "")
+                if text:
+                    return text
+            except Exception:
+                pass
+        try:
+            raw = normalize_raw_event(event)
+        except Exception:
+            return ""
+        segments = raw.get("message") if isinstance(raw.get("message"), list) else []
+        descriptions: list[str] = []
+        for part in segments[:4]:
+            if not isinstance(part, dict) or part.get("type") not in {"image", "mface"}:
+                continue
+            payload = await self._fetch_image_payload(
+                event, part.get("data") or {}, scope_id, message_id
+            )
+            if payload is None:
+                continue
+            description = await self._describe_payload(payload, event=event)
+            if description:
+                descriptions.append(description)
+            if len(descriptions) >= 2:
+                break
+        return "；".join(descriptions)
+
     @staticmethod
     def _time_of_day(hour: int) -> str:
         """把小时换成中文时段说法（寒暄要按它对上）。"""
@@ -4920,12 +4962,16 @@ class LongMemoryAgentPlugin(Star):
             event, scope_id, decision, image_only, image_urls)
         provider = fast_provider or _provider_id(
             self.settings.reply_provider_id, await self._current_provider(event))
+        memory_context = parse_json_object(context) or {}
         payload: dict[str, Any] = {
             "current_message": event.get_message_str(),
             "decision_intent": decision.intent,
             "style_hint": style.as_prompt_data(),
-            "memory_context": parse_json_object(context) or {},
+            "memory_context": memory_context,
         }
+        _image_description = str(memory_context.get("image_description") or "").strip()
+        if _image_description:
+            payload["image_description"] = _image_description
         # 2026-11-11：再补一层向量检索（只留高分），让"她真记得的事"直接摆在面前
         try:
             _q = str(event.get_message_str() or "").strip()
