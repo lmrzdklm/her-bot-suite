@@ -184,6 +184,7 @@ from .src import opportunities
 from .src.scheduler import ScheduledTask, TaskRunner, TaskScheduler
 from .src.skill_manager import SkillManager, SkillValidationError
 from .src.stickers import StickerError, StickerManager
+from .src.sticker_qq import send_sticker_record as _send_sticker_record_via
 from .src.storage import Storage
 from .src.raw_pool import RawPool
 from .src import memory_snapshot as _memory_snapshot
@@ -6604,19 +6605,16 @@ class LongMemoryAgentPlugin(Star):
                 sticker = recent[0] if recent else None
             # 清空过记忆/文件被清掉后旧引用会失效：这时**静默跳过**，
             # 既不报错、也不给模型转述失败的机会（已知问题：bot 说"表情包没发出去"）。
-            if sticker is not None and Path(sticker.path).is_file() \
+            if sticker is not None and self._sticker_available(sticker) \
                     and self._sticker_claim(str(event.get_group_id() or ""), sticker.sha256):
                 try:
-                    await event.send(MessageChain().file_image(
-                        self.stickers.send_path(sticker)))
-                    try:
-                        await self.stickers.note(sticker.sha256, bump_use=True)
-                    except Exception:
-                        pass
+                    if not await self._send_sticker_record(sticker, event=event):
+                        logger.info("长程记忆：表情发送失败（静默跳过）：%s",
+                                    str(sticker.sha256)[:12])
                 except Exception as error:
                     logger.info("长程记忆：表情发送失败（静默跳过）：%s", str(error)[:120])
             elif sticker is not None:
-                logger.info("长程记忆：表情文件已不存在，跳过发送（%s）",
+                logger.info("长程记忆：表情既无 QQ 收藏也无本地文件，跳过发送（%s）",
                             str(getattr(sticker, "sha256", ""))[:12])
             return
 
@@ -6955,6 +6953,103 @@ class LongMemoryAgentPlugin(Star):
         """把表情文件读成裸 base64（不带 base64:// 前缀）。"""
         return base64.b64encode(Path(path).read_bytes()).decode()
 
+    def _sticker_has_qq(self, record: Any) -> bool:
+        """这张表情有没有可用的 QQ 收藏绑定（且开关开着）。"""
+        return bool(
+            getattr(self.settings, "sticker_qq_favorite_enabled", False)
+            and str(getattr(record, "qq_md5", "") or "").strip())
+
+    @staticmethod
+    def _sticker_has_local(record: Any) -> bool:
+        raw = str(getattr(record, "path", "") or "").strip()
+        if not raw:
+            return False
+        try:
+            return Path(raw).is_file()
+        except OSError:
+            return False
+
+    def _sticker_available(self, record: Any) -> bool:
+        """有 QQ 收藏或有本地文件，才算“有这张表情”。"""
+        return self._sticker_has_qq(record) or self._sticker_has_local(record)
+
+    async def _send_sticker_record(self, record: Any, *, group_id: str = "",
+                                   user_id: str = "", event: AstrMessageEvent | None = None) -> bool:
+        """统一发送一张表情：优先 QQ 收藏 send_custom_face，失败回退本地文件。
+
+        所有发送入口（决策 sticker 动作、[sticker:] 占位、计划 sticker 段、
+        send_sticker 工具、私聊/群聊）都走这里；去重与目标解析仍由调用方保留。
+        既无 QQ 收藏又无本地文件时静默返回 False。
+        """
+        if self.stickers is None:
+            return False
+        group = str(group_id or "").strip()
+        user = str(user_id or "").strip()
+        if event is not None and not group and not user:
+            try:
+                group = str(event.get_group_id() or "").strip()
+            except Exception:
+                group = ""
+            if not group:
+                try:
+                    user = str(event.get_sender_id() or "").strip()
+                except Exception:
+                    user = ""
+        local_exists = self._sticker_has_local(record)
+        send_local = None
+        if local_exists:
+            async def _send_local() -> None:
+                path = self.stickers.send_path(record)
+                if event is not None:
+                    try:
+                        await event.send(MessageChain().file_image(path))
+                    except Exception as error:
+                        logger.info("长程记忆：表情改走 base64 发送（%s）", str(error)[:80])
+                        import astrbot.api.message_components as Comp
+                        await event.send(MessageChain([
+                            Comp.Image.fromBase64(self._sticker_b64(path))]))
+                    return
+                if self.gateway is None:
+                    raise RuntimeError("QQ 网关未就绪")
+                self._bind_gateway_client()
+                if group:
+                    action, params = "send_group_msg", {"group_id": int(group)}
+                elif user:
+                    action, params = "send_private_msg", {"user_id": int(user)}
+                else:
+                    raise RuntimeError("没有可发送的目标")
+                try:
+                    await self.gateway.execute(
+                        action, **params,
+                        message=[{"type": "image",
+                                  "data": {"file": "file://" + path}}])
+                except Exception:
+                    logger.info("长程记忆：表情改走 base64 发送（NapCat 看不到路径）")
+                    await self.gateway.execute(
+                        action, **params,
+                        message=[{"type": "image",
+                                  "data": {"file": "base64://" + self._sticker_b64(path)}}])
+            send_local = _send_local
+        elif not self._sticker_has_qq(record):
+            return False
+        async def _note_use() -> None:
+            try:
+                await self.stickers.note(record.sha256, bump_use=True)
+            except Exception:
+                pass
+        if self._sticker_has_qq(record) and self.gateway is not None:
+            self._bind_gateway_client()
+        return await _send_sticker_record_via(
+            record,
+            gateway=self.gateway,
+            qq_enabled=bool(getattr(self.settings, "sticker_qq_favorite_enabled", False)),
+            group_id=group,
+            user_id=user,
+            send_local=send_local,
+            note_use=_note_use,
+            log=lambda message: logger.info("长程记忆：%s", message),
+        )
+
     async def _send_sticker_placeholder(self, event: AstrMessageEvent,
                                         sticker_id: str) -> bool:
         """把模型写出的 [sticker: <id>] 变成真的表情包发送。"""
@@ -6992,24 +7087,11 @@ class LongMemoryAgentPlugin(Star):
             return False
         if not self._sticker_claim(str(event.get_group_id() or ""), record.sha256):
             return True          # 重复的：当成已处理（正文里的占位照样要擦掉）
-        _spath = stickers.send_path(record)
         try:
-            await event.send(MessageChain().file_image(_spath))
+            return bool(await self._send_sticker_record(record, event=event))
         except Exception as error:
-            # NapCat 在 Docker 里 → 看不到宿主机路径，改发 base64
-            try:
-                import astrbot.api.message_components as Comp
-                await event.send(MessageChain([
-                    Comp.Image.fromBase64(self._sticker_b64(_spath))]))
-            except Exception as error2:
-                logger.info("长程记忆：表情占位转真发送失败：%s / base64 退化也失败：%s",
-                            str(error)[:80], str(error2)[:80])
-                return False
-        try:
-            await stickers.note(record.sha256, bump_use=True)
-        except Exception:
-            pass
-        return True
+            logger.info("长程记忆：表情占位转真发送失败：%s", str(error)[:80])
+            return False
 
     _MEDIA_ACTIONS = {"sticker", "image", "file", "record", "video"}
 
@@ -7843,13 +7925,11 @@ class LongMemoryAgentPlugin(Star):
             if sticker is None:
                 recent = self.stickers.select(limit=1)
                 sticker = recent[0] if recent else None
-            if sticker is not None:
-                await event.send(MessageChain().file_image(
-                    self.stickers.send_path(sticker)))
+            if sticker is not None and self._sticker_available(sticker):
                 try:
-                    await self.stickers.note(sticker.sha256, bump_use=True)
-                except Exception:
-                    pass
+                    await self._send_sticker_record(sticker, event=event)
+                except Exception as error:
+                    logger.info("长程记忆：表情发送失败（静默跳过）：%s", str(error)[:120])
         elif action in {"image", "file", "record", "video"}:
             await self._send_media_segment(event, descriptor)
         elif action == "face":
@@ -16618,28 +16698,12 @@ class LongMemoryAgentPlugin(Star):
                 return "无法确定私聊对象"
             if self.gateway is None:
                 return "QQ 网关未就绪"
+            if not self._sticker_available(sticker):
+                return "没有可发送的表情包（可用 list_stickers 翻库存）"
             if not self._sticker_claim("private:" + peer, sticker.sha256):
                 return "这张表情刚发过，这次就不重复了"
-            self._bind_gateway_client()
-            _spath = self.stickers.send_path(sticker)
-            try:
-                await self.gateway.execute(
-                    "send_private_msg", user_id=int(peer),
-                    message=[{"type": "image",
-                              "data": {"file": "file://" + _spath}}],
-                )
-            except Exception:
-                # NapCat 跑在 Docker 里时看不到宿主机绝对路径（ENOENT）→ 改发 base64
-                logger.info("长程记忆：表情改走 base64 发送（NapCat 看不到路径）")
-                await self.gateway.execute(
-                    "send_private_msg", user_id=int(peer),
-                    message=[{"type": "image",
-                              "data": {"file": "base64://" + self._sticker_b64(_spath)}}],
-                )
-            try:
-                await self.stickers.note(sticker.sha256, bump_use=True)
-            except Exception:
-                pass
+            if not await self._send_sticker_record(sticker, user_id=peer):
+                return "表情包发送失败"
             return "已发表情包发到私聊" + peer
         if not target_group and event is not None:
             try:
@@ -16655,27 +16719,12 @@ class LongMemoryAgentPlugin(Star):
             return "没有可发送的活跃群"
         if self.gateway is None:
             return "QQ 网关未就绪"
+        if not self._sticker_available(sticker):
+            return "没有可发送的表情包（可用 list_stickers 翻库存）"
         if not self._sticker_claim(target_group, sticker.sha256):
             return "这张表情刚发过，这次就不重复了"
-        self._bind_gateway_client()
-        _spath = self.stickers.send_path(sticker)
-        try:
-            await self.gateway.execute(
-                "send_group_msg", group_id=int(target_group),
-                message=[{"type": "image",
-                          "data": {"file": "file://" + _spath}}],
-            )
-        except Exception:
-            logger.info("长程记忆：表情改走 base64 发送（NapCat 看不到路径）")
-            await self.gateway.execute(
-                "send_group_msg", group_id=int(target_group),
-                message=[{"type": "image",
-                          "data": {"file": "base64://" + self._sticker_b64(_spath)}}],
-            )
-        try:
-            await self.stickers.note(sticker.sha256, bump_use=True)
-        except Exception:
-            pass
+        if not await self._send_sticker_record(sticker, group_id=target_group):
+            return "表情包发送失败"
         return f"已发表情包到群{target_group}"
 
     @filter.llm_tool(name="send_sticker")

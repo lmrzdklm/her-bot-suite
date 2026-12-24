@@ -266,6 +266,26 @@
     "description": "表情库最大数量",
     "default": 2000
   },
+  "sticker_qq_favorite_enabled": {
+    "type": "bool",
+    "description": "发送表情时优先使用 QQ 收藏表情（需先在云端迁移绑定 qq_md5）；默认关闭",
+    "default": false
+  },
+  "sticker_qq_stage_dir": {
+    "type": "string",
+    "description": "QQ 收藏迁移的宿主机暂存目录（如 /home/ubuntu/napcat/astrbot_staging）",
+    "default": ""
+  },
+  "sticker_qq_napcat_dir": {
+    "type": "string",
+    "description": "暂存目录在 NapCat 容器内可见的路径（如 /app/napcat/astrbot_staging）",
+    "default": ""
+  },
+  "sticker_min_keep": {
+    "type": "int",
+    "description": "清理旧表情时至少保留的总数（保底 300）",
+    "default": 300
+  },
   "reactions_enabled": {
     "type": "bool",
     "description": "允许NapCat消息表情回应",

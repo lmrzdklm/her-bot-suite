@@ -245,6 +245,11 @@ class PluginConfig:
     sticker_learning: bool
     sticker_max_bytes: int
     sticker_max_count: int
+    # 2026-12-24：QQ 收藏表情迁移/清理（默认关闭，不影响现有行为）
+    sticker_qq_favorite_enabled: bool
+    sticker_qq_stage_dir: str
+    sticker_qq_napcat_dir: str
+    sticker_min_keep: int
     reactions_enabled: bool
     pokes_enabled: bool
     allowed_emoji_ids: frozenset[str]
@@ -414,6 +419,10 @@ class PluginConfig:
             sticker_learning=bool(d.get("sticker_learning", True)),
             sticker_max_bytes=_int(d.get("sticker_max_bytes"), 8_000_000, 10_000, 30_000_000),
             sticker_max_count=_int(d.get("sticker_max_count"), 2000, 10, 20000),
+            sticker_qq_favorite_enabled=bool(d.get("sticker_qq_favorite_enabled", False)),
+            sticker_qq_stage_dir=str(d.get("sticker_qq_stage_dir", "") or "").strip(),
+            sticker_qq_napcat_dir=str(d.get("sticker_qq_napcat_dir", "") or "").strip(),
+            sticker_min_keep=_int(d.get("sticker_min_keep"), 300, 1, 20000),
             reactions_enabled=bool(d.get("reactions_enabled", True)),
             pokes_enabled=bool(d.get("pokes_enabled", True)),
             allowed_emoji_ids=emojis,

@@ -70,6 +70,10 @@ class StickerRecord:
     media_type: str
     size: int
     source_ref: str | None = None
+    # 2026-12-24：QQ 收藏表情绑定。本地文件删了、只要 qq_md5 还在就仍算存在。
+    qq_md5: str | None = None
+    qq_res_id: str | None = None
+    qq_url: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +118,17 @@ class StickerManager:
         extension, media_type = self._detect(data)
         digest = hashlib.sha256(data).hexdigest()
         async with self._lock:
+            existing = await asyncio.to_thread(self._index_entry, digest)
+            if str(existing.get("qq_md5") or "").strip():
+                # 已迁到 QQ 收藏的表情：别人再发同一张时不要把它重新写回本地，
+                # 只更新元数据/uses（否则刚省下的空间又涨回来）。
+                record = self._record_from_meta(digest, existing, None)
+                await self.note(
+                    record.sha256,
+                    summary=str((metadata or {}).get("summary", "") or "") or None,
+                    bump_use=True,
+                )
+                return record
             record = await asyncio.to_thread(
                 self._store, data, digest, extension, media_type, source_ref
             )
@@ -138,9 +153,62 @@ class StickerManager:
         return raw if isinstance(raw, dict) else {}
 
     def _save_index(self, index: dict[str, dict[str, Any]]) -> None:
+        # tmp + replace：迁移脚本/WebUI 也可能在写，别让运行中的进程读到半截 JSON。
         self.root.mkdir(parents=True, exist_ok=True)
-        self._index_path().write_text(
-            json.dumps(index, ensure_ascii=False), encoding="utf-8"
+        fd, temporary = tempfile.mkstemp(prefix=".index-", suffix=".tmp", dir=self.root)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as output:
+                json.dump(index, output, ensure_ascii=False)
+                output.flush()
+                os.fsync(output.fileno())
+            os.replace(temporary, self._index_path())
+        finally:
+            try:
+                os.unlink(temporary)
+            except FileNotFoundError:
+                pass
+
+    def _normalized_index(self) -> dict[str, dict[str, Any]]:
+        """index 的 sha 键统一小写，兼容历史大写键；读坏条目直接忽略。"""
+        normalized: dict[str, dict[str, Any]] = {}
+        for key, meta in self._load_index().items():
+            if isinstance(meta, Mapping):
+                normalized[str(key).lower()] = dict(meta)
+        return normalized
+
+    def _index_entry(self, digest: str) -> dict[str, Any]:
+        wanted = str(digest or "").lower()
+        for key, meta in self._load_index().items():
+            if str(key).lower() == wanted and isinstance(meta, Mapping):
+                return dict(meta)
+        return {}
+
+    @staticmethod
+    def _record_from_meta(digest: str, meta: Mapping[str, Any], path: Path | None) -> StickerRecord:
+        local = path if path is not None and path.is_file() else None
+        extension = (local.suffix.lower().lstrip(".") if local is not None else "")
+        media_type = {
+            "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg",
+            "gif": "image/gif", "webp": "image/webp",
+        }.get(extension) or str(meta.get("media_type") or "").strip() or "application/octet-stream"
+        if local is not None:
+            try:
+                size = local.stat().st_size
+            except OSError:
+                size = 0
+            path_text = str(local.resolve())
+        else:
+            try:
+                size = int(meta.get("size") or 0)
+            except (TypeError, ValueError):
+                size = 0
+            path_text = ""
+        qq_md5 = str(meta.get("qq_md5") or "").strip().upper() or None
+        qq_res_id = str(meta.get("qq_res_id") or "").strip() or None
+        qq_url = str(meta.get("qq_url") or "").strip() or None
+        return StickerRecord(
+            digest, path_text, media_type, size,
+            qq_md5=qq_md5, qq_res_id=qq_res_id, qq_url=qq_url,
         )
 
     async def note(self, digest: str, *, summary: str | None = None,
@@ -160,19 +228,27 @@ class StickerManager:
         await asyncio.to_thread(self._save_index, index)
 
     def catalog(self, limit: int = 30) -> list[dict[str, Any]]:
-        """Semantic listing: digest id, text cues, usage count."""
-        index = self._load_index()
+        """Semantic listing: index 为主，本地文件兜底；已迁 QQ 的也算库存。"""
+        index = self._normalized_index()
+        files = {path.stem.lower(): path for path in self._files()}
+        digests = set(files)
+        for digest, meta in index.items():
+            if str(meta.get("qq_md5") or "").strip():
+                digests.add(digest)
         entries = []
-        for path in self._files():
-            digest = path.stem
+        for digest in digests:
             meta = index.get(digest) or {}
-            entries.append({
+            item = {
                 "sticker_id": digest,
                 "summary": str(meta.get("summary", "")),
                 "description": str(meta.get("description", "")),
-                "uses": int(meta.get("uses", 0)),
+                "uses": int(meta.get("uses", 0) or 0),
                 "last_seen": str(meta.get("last_seen", "")),
-            })
+            }
+            qq_md5 = str(meta.get("qq_md5") or "").strip().upper()
+            if qq_md5:
+                item["qq_md5"] = qq_md5
+            entries.append(item)
         entries.sort(key=lambda item: (-item["uses"], item["sticker_id"]))
         return entries if limit <= 0 else entries[:limit]
 
@@ -218,18 +294,24 @@ class StickerManager:
         return self.resolve(str(scored[0][1]["sticker_id"]))
 
     def resolve(self, sticker_id: str) -> StickerRecord | None:
-        """Resolve a sticker id (sha256 or its prefix) to a stored record."""
+        """Resolve a sticker id (sha256 or its prefix)；QQ 收藏绑定、本地已删也算存在。"""
         wanted = str(sticker_id or "").strip().lower()
         if not wanted:
             return None
-        for path in self._files():
-            digest = path.stem.lower()
-            if digest == wanted or digest.startswith(wanted) or wanted.startswith(digest):
-                extension = path.suffix.lower().lstrip(".")
-                media_type = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif",
-                              "webp": "image/webp"}.get(extension, "application/octet-stream")
-                return StickerRecord(digest, str(path.resolve()), media_type, path.stat().st_size)
-        return None
+        index = self._normalized_index()
+        files = {path.stem.lower(): path for path in self._files()}
+        candidates = set(files)
+        candidates.update(
+            digest for digest, meta in index.items()
+            if str(meta.get("qq_md5") or "").strip())
+        matches = [
+            digest for digest in candidates
+            if digest == wanted or digest.startswith(wanted) or wanted.startswith(digest)
+        ]
+        if not matches:
+            return None
+        digest = wanted if wanted in candidates else sorted(matches)[0]
+        return self._record_from_meta(digest, index.get(digest) or {}, files.get(digest))
 
     def _extract_payload(self, result: Any) -> tuple[str, bool]:
         if not isinstance(result, Mapping):
@@ -366,23 +448,47 @@ class StickerManager:
             raise StickerError("sticker capacity limit reached")
 
     def stats(self) -> StickerStats:
-        files = self._files()
+        index = self._normalized_index()
+        files = {path.stem.lower(): path for path in self._files()}
+        digests = set(files)
+        digests.update(
+            digest for digest, meta in index.items()
+            if str(meta.get("qq_md5") or "").strip())
         return StickerStats(
-            count=len(files), total_bytes=sum(item.stat().st_size for item in files),
+            count=len(digests),
+            total_bytes=sum(item.stat().st_size for item in files.values()),
             max_count=self.max_count, max_bytes=self.max_bytes, capacity_bytes=self.capacity_bytes,
         )
 
     def select(self, *, limit: int = 1) -> list[StickerRecord]:
         if limit < 0:
             raise ValueError("limit cannot be negative")
-        selected = sorted(self._files(), key=lambda item: (-item.stat().st_mtime_ns, item.name))[:limit]
-        records = []
-        for path in selected:
-            digest, extension = path.stem, path.suffix.lower().lstrip(".")
-            media_type = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif",
-                          "webp": "image/webp"}.get(extension, "application/octet-stream")
-            records.append(StickerRecord(digest, str(path.resolve()), media_type, path.stat().st_size))
-        return records
+        index = self._normalized_index()
+        files = {path.stem.lower(): path for path in self._files()}
+        digests = set(files)
+        digests.update(
+            digest for digest, meta in index.items()
+            if str(meta.get("qq_md5") or "").strip())
+        scored = []
+        for digest in digests:
+            meta = index.get(digest) or {}
+            path = files.get(digest)
+            stamp = 0.0
+            raw = str(meta.get("last_seen") or "").strip()
+            if raw:
+                try:
+                    stamp = datetime.fromisoformat(raw).timestamp()
+                except ValueError:
+                    stamp = 0.0
+            if not stamp and path is not None:
+                try:
+                    stamp = path.stat().st_mtime
+                except OSError:
+                    stamp = 0.0
+            scored.append((stamp, digest, meta, path))
+        scored.sort(key=lambda item: (-item[0], item[1]))
+        return [self._record_from_meta(digest, meta, path)
+                for _, digest, meta, path in scored[:limit]]
 
     def send_path(self, record: "StickerRecord", *, max_edge: int = 640) -> str:
         """表情包**发送用**的路径：缩到表情包规格（默认最长边 256px）。
