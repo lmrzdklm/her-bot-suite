@@ -117,6 +117,16 @@ def identify(qq: str) -> str:
     last = time.strftime("%m-%d %H:%M", time.localtime(e["last_seen"])) if e.get("last_seen") else "未知"
     first = time.strftime("%m-%d", time.localtime(e["first_seen"])) if e.get("first_seen") else "未知"
     parts = [f"QQ {qq}", f"昵称史: {nicks}"]
+    profile = e.get("profile") or {}
+    if isinstance(profile, dict):
+        if profile.get("card"):
+            parts.append(f"群名片: {profile['card']}")
+        if profile.get("role_name"):
+            parts.append(f"群身份: {profile['role_name']}")
+        if profile.get("birthday"):
+            parts.append(f"生日: {profile['birthday']}")
+        if profile.get("group_id"):
+            parts.append(f"所在群: {profile['group_id']}")
     if e.get("identity"):
         parts.append(f"身份: {e['identity']}")
     if e.get("notes"):
@@ -131,7 +141,13 @@ def find(keyword: str) -> str:
         return "关键词不能为空。"
     hits = []
     for qq, e in load().items():
-        hay = " ".join(e.get("nicknames", [])) + " " + str(e.get("notes", "")) + " " + str(e.get("identity", ""))
+        profile = e.get("profile") if isinstance(e.get("profile"), dict) else {}
+        hay = (
+            " ".join(e.get("nicknames", []))
+            + " " + str(e.get("notes", ""))
+            + " " + str(e.get("identity", ""))
+            + " " + str(profile.get("card", ""))
+        )
         if kw in hay:
             nick = e["nicknames"][-1] if e.get("nicknames") else "?"
             hits.append(f"{nick}（{qq}）")
@@ -157,3 +173,45 @@ def remember(qq: str, note: str, identity: str = "", sender: str = "") -> str:
         logger.warning("长程记忆：花名册写入失败：%s", str(error)[:80])
         return "没登记上（写文件失败）。"
     return f"已登记 {qq}：{e.get('identity') or ''} {e.get('notes') or ''}".strip()
+
+
+def merge_profile(qq: str, profile: dict[str, Any]) -> bool:
+    """把外部（AstrNa）查到的群身份/生日/名片合并进花名册人物档案。
+
+    只写花名册自己的 registry.json，不碰对方插件的数据；内容没变就不写盘。
+    返回是否真的写入了新内容。
+    """
+    qq = str(qq or "").strip().strip("'\"")
+    if not qq.isdigit() or not isinstance(profile, dict):
+        return False
+    clean: dict[str, str] = {}
+    for key in ("card", "nickname", "role", "role_name", "title", "group_id"):
+        value = str(profile.get(key) or "").strip()
+        if value:
+            clean[key] = value[:120]
+    birthday = profile.get("birthday")
+    if isinstance(birthday, dict):
+        month = str(birthday.get("month") or "").strip()
+        day = str(birthday.get("day") or "").strip()
+        if month and day:
+            clean["birthday"] = f"{int(month):02d}-{int(day):02d}"
+    if not clean:
+        return False
+    registry = load()
+    e = _entry(registry, qq)
+    existing = e.get("profile") if isinstance(e.get("profile"), dict) else {}
+    changed = False
+    for key, value in clean.items():
+        if existing.get(key) != value:
+            existing[key] = value
+            changed = True
+    if not changed:
+        return False
+    existing["updated_at"] = time.time()
+    e["profile"] = existing
+    try:
+        save(registry)
+    except Exception as error:
+        logger.warning("长程记忆：花名册群资料写入失败：%s", str(error)[:80])
+        return False
+    return True

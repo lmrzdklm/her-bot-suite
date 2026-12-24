@@ -472,6 +472,82 @@ def normalize_user_birthday(user_info: Any) -> dict[str, str] | None:
     return {"month": month, "day": day}
 
 
+async def fetch_group_member_profile(
+    event: Any,
+    *,
+    user_id: Any | None = None,
+    group_id: Any | None = None,
+    self_id: Any | None = None,
+    logger: Any | None = None,
+) -> dict[str, Any] | None:
+    """查询群成员资料（群名片/昵称/角色/头衔）与生日，供其他插件只读复用。
+
+    与身份元数据注入解耦：不依赖 optimize_identity_metadata 开关，也不改提示词。
+    查询失败时返回 None（或只返回查到的字段），不抛异常。
+    """
+    platform_name = get_event_platform_name(event)
+    if platform_name != "aiocqhttp":
+        return None
+
+    message_obj = getattr(event, "message_obj", None)
+    sender = getattr(message_obj, "sender", None)
+    group_id = (
+        group_id if group_id is not None else getattr(message_obj, "group_id", None)
+    )
+    user_id = user_id if user_id is not None else getattr(sender, "user_id", None)
+    if not user_id:
+        return None
+
+    bot = getattr(event, "bot", None)
+    call_action = getattr(bot, "call_action", None)
+    if not callable(call_action):
+        return None
+
+    if self_id is None:
+        self_id = getattr(message_obj, "self_id", None)
+
+    profile: dict[str, Any] = {"user_id": str(user_id)}
+    if group_id:
+        profile["group_id"] = str(group_id)
+        params: dict[str, Any] = {
+            "group_id": group_id,
+            "user_id": user_id,
+            "no_cache": False,
+        }
+        if self_id:
+            params["self_id"] = self_id
+        try:
+            member_info = await call_action("get_group_member_info", **params)
+        except Exception as exc:
+            if logger is not None:
+                logger.debug(
+                    "AstrNa 查询群成员资料失败: group_id=%s, user_id=%s, error=%s",
+                    group_id,
+                    user_id,
+                    exc,
+                )
+            member_info = None
+        if isinstance(member_info, dict):
+            for key in ("card", "nickname", "role", "title"):
+                value = sanitize_optional_metadata_value(member_info.get(key))
+                if value:
+                    profile[key] = value
+            role = str(member_info.get("role") or "")
+            role_name = ROLE_NAME_MAP.get(role)
+            if role_name:
+                profile["role_name"] = role_name
+
+    birthday = await fetch_user_birthday(
+        event,
+        user_id=user_id,
+        self_id=self_id,
+        logger=logger,
+    )
+    if birthday:
+        profile["birthday"] = birthday
+    return profile if len(profile) > 1 else None
+
+
 def normalize_birthday_number(value: Any, minimum: int, maximum: int) -> int | None:
     if isinstance(value, bool):
         return None

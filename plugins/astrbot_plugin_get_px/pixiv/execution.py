@@ -622,6 +622,9 @@ class SearchExecution:
             ):
                 self.retained_paths.update((path for _, path, *_ in images))
             self.sent_illust_ids.update(ids)
+            archiver = getattr(self.plugin, "_archive_recent_images", None)
+            if callable(archiver):
+                await archiver(images)
             for illust, *_ in images:
                 await self.plugin._record_image_usage(
                     self.event,

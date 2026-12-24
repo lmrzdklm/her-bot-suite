@@ -12,6 +12,7 @@ from mcp.types import CallToolResult, ImageContent, TextContent
 from astrbot.api import llm_tool, logger
 from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.event.filter import EventMessageType
+from astrbot.api.message_components import Image
 from astrbot.api.provider import LLMResponse, ProviderRequest
 from astrbot.api.star import Context, Star
 
@@ -1375,6 +1376,64 @@ class MemeSender(Star, WebAPIMixin, CommandMixin, EventHandlerMixin, Integration
                 ),
             ]
         )
+
+    @llm_tool(name="collect_illustration_as_meme")
+    async def collect_illustration_as_meme_tool(
+        self, event: AstrMessageEvent, path: str = ""
+    ) -> str:
+        """把刚发出的插画（get_px 留档的最近一张）收进表情库待审候选。
+
+        用户说“这张图收进表情库/存成表情包/以后当表情用”时调用。插画会先做
+        审核与分类，再进入待审箱（是否入包由现有收集设置决定）。
+
+        Args:
+            path(string): 可选，插画文件路径；留空=取 get_px 最近留档的一张。
+        """
+        if not getattr(self, "auto_collect_manager", None):
+            return "表情库收集服务未就绪。"
+        recent_dir = (
+            PLUGIN_DATA_DIR.parent / "astrbot_plugin_get_px" / "recent"
+        ).resolve()
+        candidate: Path | None = None
+        raw_path = str(path or "").strip()
+        if raw_path:
+            picked = Path(raw_path).expanduser().resolve()
+            try:
+                picked.relative_to(recent_dir)
+            except Exception:
+                return "只能收 get_px 最近留档目录里的插画。"
+            if picked.is_file():
+                candidate = picked
+        elif recent_dir.is_dir():
+            files = sorted(
+                (
+                    p
+                    for p in recent_dir.iterdir()
+                    if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS
+                ),
+                key=lambda p: p.stat().st_mtime,
+                reverse=True,
+            )
+            candidate = files[0] if files else None
+        if candidate is None:
+            return "没找到最近发出的插画，先用取图指令发一张再来收。"
+        try:
+            pack_id, categories = await self.auto_collect_manager.prepare_manual(event)
+            futures = await self.auto_collect_manager.submit_manual(
+                event, [Image.fromFileSystem(str(candidate))], pack_id, categories
+            )
+            results = await asyncio.gather(*futures, return_exceptions=True)
+            outcomes = [
+                str(item) if not isinstance(item, Exception) else "failed"
+                for item in results
+            ]
+            label = "、".join(outcomes) or "pending"
+            return (
+                f"插画 {candidate.name} 已提交表情库候选（目标表情包「{pack_id}」）：{label}"
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"[meme_manager] 插画转表情库候选失败: {exc}")
+            return f"收进表情库失败：{str(exc)[:120]}"
 
     @llm_tool(name="send_meme")
     async def send_meme_tool(self, event: AstrMessageEvent, target: str) -> str:

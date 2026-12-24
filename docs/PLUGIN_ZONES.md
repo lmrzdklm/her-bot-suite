@@ -36,17 +36,15 @@ her-bot-suite 的 18 个子插件按“主要任务”归到 6 个区，每个�
 | ops ↔ 全部 | 备份 | `auto_backup` 备份 `data/config`、`data/plugin_data`、`data/plugins`，覆盖 memory.db、identity_guard 档案、各子插件配置 |
 | ops ↔ 全部 | 成本 | `cost_control` 监测各插件 LLM 调用的 token/缓存 |
 | 宿主 ↔ 全部 | 加载与启停 | her_suite 按 `manifest.json` 载入、按套件配置 `disabled_plugins` 跳过、转发子插件 handler/LLM 工具 |
+| memory ↔ content | 点歌/听歌/翻唱进对话（2026-12-24） | `long_memory` 闲聊工具白名单加入 `find_in_bilibili`/`deliver_media`（listen_music）与 `search_music`/`smart_cover`/`get_recommendation` 等（matsuko_cover），模型在普通聊天里可直接调用 |
+| social ↔ memory | 群身份/生日/名片进人物档案（2026-12-24） | AstrNa `astrna/modules/identity_metadata.py` 提供只读 `fetch_group_member_profile`；long_memory `src/astrna_bridge.py` 查 `identify_user`/`remember_user` 时并入花名册 `profile`（群名片/群身份/生日/群号） |
+| social ↔ memory | 群梗解释进梗库（2026-12-24） | long_memory `explain_jargon` 自己词库没命中或没释义时，经 `src/memewiki_bridge.py` 调用 memewiki 已注册的 `search_meme_wiki` 工具；命中后写进自己的 `group_lexicon`（confidence 0.8，证据标 memewiki） |
+| content ↔ social | 插画进表情库候选（2026-12-24） | get_px 送图成功后把最近 20 张留档到自身 data_dir/recent/；meme_manager 新增 LLM 工具 `collect_illustration_as_meme`，只接受该目录文件并走现有审核/入待审箱流程 |
+| identity ↔ ops | `/identity` 审批统一主人名单（2026-12-24） | identity_guard 改读 cmd_config.json 的 `admins_id`（与 owner_config 同源）判断查看/审批权限，读不到才退回 AstrBot ADMIN；`by` 记录 `owner:<QQ>` |
 
 ## 可补联动（候补，尚未写代码）
 
-1. **memory → matsuko_cover / listen_music**：点歌/翻唱/听歌工具目前并列注册，记忆插件没有
-   直接调用它们的桥；价值中等。
-2. **social(AstrNa) → memory**：AstrNa 的群身份/生日/名片元数据可同步进 long_memory 的人物档案。
-3. **social(memewiki) → memory**：群梗解释结果可自动写入“梗库”，目前只有提示词层面的用梗闭环。
-4. **content(get_px) → social(meme_manager)**：插画可进表情库候选。
-5. **identity ↔ ops(owner_config)**：`/identity` 审批目前用 AstrBot ADMIN 权限，可统一到
-   `owner_config` 的 `admins_id`。
-6. **content(qzone_ultra) ↔ memory**：long_memory 自带 qzone 工具，与 qzone_ultra 能力重叠；
+1. **content(qzone_ultra) ↔ memory**：long_memory 自带 qzone 工具，与 qzone_ultra 能力重叠；
    当前处理是直接禁用 qzone_ultra，避免双发/冲突（归并，不是新增联动）。
 
 ## 维护约定

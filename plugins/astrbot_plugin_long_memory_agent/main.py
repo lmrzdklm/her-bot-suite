@@ -211,7 +211,7 @@ from .src import state_core as state_core
 from .src import emotion_combo as _emotion_combo  # 组合情绪语气（2026-12-13）
 
 _TONE_CACHE: dict = {}
-from .src import user_registry
+from .src import astrna_bridge, memewiki_bridge, user_registry
 from .src.diary.service import DiaryService
 from .src import memory_export
 from .src import data_tools, pdf_reader, program_host
@@ -8586,6 +8586,13 @@ class LongMemoryAgentPlugin(Star):
         "qq_recent_history", "find_tools",
         # 2026-11-22：让她能调自己的生活方式参数（白名单+范围+留痕+可回滚）
         "adjust_life", "life_rollback",
+        # 2026-12-24 联动：点歌/听歌/翻唱（listen_music + matsuko_cover）直接可调
+        "find_in_bilibili", "deliver_media",
+        "search_music", "smart_cover", "get_recommendation",
+        "get_available_models", "save_preference", "view_my_stats",
+        "cover_local_audio", "get_task_status", "cancel_cover_task",
+        # 2026-12-24 联动：把插画收进表情库候选（meme_manager）
+        "collect_illustration_as_meme",
     })
 
     # 2026-11-27 省 token：普通对话（判定 action != agent）只需要这几件。
@@ -8633,6 +8640,16 @@ class LongMemoryAgentPlugin(Star):
             return list(getattr(self._effective_tool_set(None), "tools", []) or [])
         except Exception:
             return []
+
+    def _find_llm_tool(self, name: str) -> Any | None:
+        """按名字找当前可调用的其它插件 LLM 工具（桥接用）。"""
+        wanted = str(name or "").strip()
+        if not wanted:
+            return None
+        for tool in self._all_active_tools():
+            if str(getattr(tool, "name", "")) == wanted:
+                return tool
+        return None
 
     def _capability_digest(self) -> dict[str, Any]:
         """工具清单摘要：分来源给出名字（描述太占预算，细节交给 find_tools）。"""
@@ -16710,9 +16727,21 @@ class LongMemoryAgentPlugin(Star):
         word = str(term or "").strip()
         if word:
             found = await self.storage.get_lexicon_term(scope, word)
+            meaning = (found or {}).get("meaning") or ""
+            if not meaning:
+                # 2026-12-24 联动：自己的词库没有时，问 memewiki 的梗库，命中后自动入库
+                wiki_text = await memewiki_bridge.lookup(
+                    event, word, self._find_llm_tool("search_meme_wiki"))
+                if wiki_text:
+                    await self.storage.upsert_lexicon(
+                        scope, word, wiki_text, confidence=0.8,
+                        evidence_message_id="memewiki")
+                    return compact_json(
+                        {"term": word, "meaning": wiki_text[:200],
+                         "source": "memewiki"}, 800)
             if found is None:
                 return f"词库里还没有「{word}」——等它再出现几次，我再学着理解"
-            meaning = found.get("meaning") or "（还没搞懂，别乱用）"
+            meaning = meaning or "（还没搞懂，别乱用）"
             return compact_json({"term": found["term"], "meaning": meaning,
                                  "uses": found.get("uses", 1)}, 800)
         rows = await self.storage.list_lexicon(scope, 20, known_only=False)
@@ -20122,6 +20151,7 @@ class LongMemoryAgentPlugin(Star):
         Args:
             qq (str): 纯数字QQ号，例如 3447861932
         """
+        await self._sync_identity_from_astrna(event, str(qq or "").strip())
         return await asyncio.to_thread(user_registry.identify, qq)
 
     @filter.llm_tool(name="find_user")
@@ -20142,8 +20172,24 @@ class LongMemoryAgentPlugin(Star):
             note (str): 备注内容
             identity (str): 身份简述，可留空
         """
+        await self._sync_identity_from_astrna(event, str(qq or "").strip())
         return await asyncio.to_thread(
             user_registry.remember, qq, note, identity, str(event.get_sender_id() or ""))
+
+    async def _sync_identity_from_astrna(self, event: AstrMessageEvent, qq: str) -> None:
+        """2026-12-24 联动：把 AstrNa 查到的群名片/群身份/生日并进花名册档案。"""
+        qq = str(qq or "").strip().strip("'\"")
+        if not qq.isdigit() or event is None:
+            return
+        profile = await astrna_bridge.fetch_profile(event, qq)
+        if not profile:
+            return
+        try:
+            changed = await asyncio.to_thread(user_registry.merge_profile, qq, profile)
+            if changed:
+                logger.info("长程记忆：AstrNa 群资料已并入花名册（%s）", qq)
+        except Exception as error:
+            logger.debug("长程记忆：花名册群资料合并失败：%s", str(error)[:120])
 
 
 

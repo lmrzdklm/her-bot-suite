@@ -31,6 +31,7 @@
 
 import asyncio
 from pathlib import Path
+import shutil
 import time
 import weakref
 
@@ -198,6 +199,36 @@ class GetPxPlugin(
         self.image_tools = ImageToolService(self)
         self.image_tools.register()
         logger.info(f"{LOG_PREFIX} 插件已加载: version={PLUGIN_VERSION}")
+
+    RECENT_IMAGE_KEEP = 20
+
+    async def _archive_recent_images(self, images) -> None:
+        """2026-12-24 联动：送出的插画留一份最近副本，供 meme_manager 收进表情库候选。
+
+        只写自己的 data_dir/recent/，最多留 RECENT_IMAGE_KEEP 张；失败静默。
+        """
+        try:
+            recent = self.data_dir / "recent"
+            recent.mkdir(parents=True, exist_ok=True)
+            stamp = int(time.time() * 1000)
+            for index, (illust, path, *_rest) in enumerate(images or []):
+                src = Path(str(path))
+                if not src.is_file():
+                    continue
+                illust_id = str(illust.get("id") or "unknown")
+                suffix = src.suffix or ".jpg"
+                dst = recent / f"{stamp}_{index}_{illust_id}{suffix}"
+                await asyncio.to_thread(shutil.copy2, src, dst)
+            files = sorted(
+                (p for p in recent.iterdir() if p.is_file()),
+                key=lambda p: p.stat().st_mtime,
+            )
+            for old in files[:-self.RECENT_IMAGE_KEEP]:
+                old.unlink(missing_ok=True)
+        except Exception as exc:  # noqa: BLE001 - 留档失败不影响发图
+            logger.debug(
+                f"{LOG_PREFIX} 最近插画留档失败: error_type={type(exc).__name__}"
+            )
 
     async def _refresh_holiday_calendar(self) -> None:
         if self.holiday_calendar is None:
