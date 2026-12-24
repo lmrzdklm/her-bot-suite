@@ -39,6 +39,18 @@ from astrbot.core.utils.astrbot_path import (
     get_astrbot_data_path,
 )
 
+try:
+    from .media_compat import install_media_compat, uninstall_media_compat
+except Exception:  # pragma: no cover - 兼容以顶层模块方式载入
+    try:
+        from media_compat import install_media_compat, uninstall_media_compat
+    except Exception:
+        def install_media_compat(logger=None):
+            return False
+
+        def uninstall_media_compat():
+            return None
+
 PLUGIN_DIR = Path(__file__).resolve().parent
 VENDOR_DIR = PLUGIN_DIR / "vendored"
 SKILLS_DIR = PLUGIN_DIR / "skills"
@@ -121,6 +133,10 @@ class HerSuitePlugin(Star):
         self._load_errors: list[dict[str, Any]] = []
         self._stopping = False
         self._load_all()
+        try:
+            install_media_compat(logger)
+        except Exception as exc:
+            logger.warning(f"[her-suite] 安装 GIF 视觉兼容补丁失败：{exc}")
 
     # ------------------------------------------------------------------ 配置
     def _cfg(self, key: str, default: Any = None) -> Any:
@@ -400,6 +416,10 @@ class HerSuitePlugin(Star):
         if self._stopping:
             return
         self._stopping = True
+        try:
+            uninstall_media_compat()
+        except Exception:
+            pass
         for record in reversed(self._subplugins):
             instance = record["instance"]
             term = getattr(instance, "terminate", None)

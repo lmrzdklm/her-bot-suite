@@ -145,6 +145,9 @@ def build() -> None:
     (SUITE_DIR / "skills").mkdir()
 
     shutil.copy2(SRC / "main.py", SUITE_DIR / "main.py")
+    for extra in sorted(SRC.glob("*.py")):
+        if extra.name != "main.py":
+            shutil.copy2(extra, SUITE_DIR / extra.name)
     shutil.copy2(SRC / "_conf_schema.json", SUITE_DIR / "_conf_schema.json")
     shutil.copy2(SRC / "metadata.yaml", SUITE_DIR / "metadata.yaml")
     (SUITE_DIR / "__init__.py").write_text("", encoding="utf-8")
