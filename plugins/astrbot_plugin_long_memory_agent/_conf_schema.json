@@ -987,6 +987,11 @@
     "description": "固定主题坐标（借佳佳海马体）：先定位再决定 cue 预检索注不注；off=关，log=只记录（默认），on=本轮未定位则拒注入、跨轴候选丢弃",
     "default": "log"
   },
+  "prefilter_mode": {
+    "type": "string",
+    "description": "前置过滤（借鲸梦第②招）：检索候选按关系线（当前说话人/第一人称）+ 时间（最近/以前）重排；off=关，log=只记录（默认），on=生效",
+    "default": "log"
+  },
   "low_freq_memory_guard": {
     "type": "bool",
     "description": "低频对话者的记忆不记（硬闸）：近 N 天发言少于阈值的群友，拦住提案、落库、人物档案与记忆网人物节点；主人/白名单/自家 bot 豁免",

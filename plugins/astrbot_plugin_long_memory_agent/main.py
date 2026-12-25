@@ -62,7 +62,8 @@ from .src.context_builder import ContextBuilder, ScopedMemoryFacade
 from .src.dashboard_client import DashboardClient
 from .src.decision import DecisionEngine
 from .src.emotions import MoodStore
-from .src.noise_filter import is_noise, is_bot_self
+from .src.noise_filter import (is_noise, is_bot_self,
+                               is_question_preference, is_explicit_forget)
 from .src.low_freq_gate import block_reason as _low_freq_block, is_low_freq as _is_low_freq_user
 from .src.wake_window import window_seconds as wake_window_seconds
 from .src.web_recall import WebAssocRecall
@@ -208,6 +209,8 @@ from .src import tts
 from .src import style_learning
 from .src import qq_import
 from .src import injections as prompt_injections
+from .src import persona_changes
+from .src import correction_chain
 from .src import followup
 from .src import state_core as state_core
 from .src import emotion_combo as _emotion_combo  # 组合情绪语气（2026-12-13）
@@ -6404,6 +6407,68 @@ class LongMemoryAgentPlugin(Star):
             "hint": "等主人在 QQ 里 /longmem review ok <ticket_id> 批准后才会发出去",
         }, 1200)
 
+    @filter.llm_tool(name="propose_persona_change")
+    async def propose_persona_change_tool(self, event: AstrMessageEvent,
+                                          new_persona: str, reason: str = "",
+                                          evidence: str = ""):
+        """想调整自己的性格/说话方式时，把改好的**人设全文**提单给主人批。
+
+        你不可以直接改人设：这里只落一条待审提议，主人在 QQ 用
+        `/longmem review ok <单号>` 批准后才生效，批准前保持原样。
+        被拒的提议也会留下记录（理由/依据），以后别重复提同一个。
+        没批之前不要在回复里说"我已经改了/以后我会…"。
+
+        Args:
+            new_persona(string): 改好的完整人格提示词全文（会替换当前人设，
+                不是只写改动的那一句；先从系统提示词里原样复制当前人设再改）。
+            reason(string): 为什么想改、想解决什么（要具体）。
+            evidence(string): 依据：哪次对话/主人哪句话/试过什么（可空）。
+        """
+        gate = getattr(self, "review_gate", None)
+        if self.storage is None or gate is None:
+            return "存储或审阅闸门未就绪"
+        rows = await self.storage.list_prompt_injections()
+        row = next((item for item in rows
+                    if str(item.get("injection_id") or "") == prompt_injections.PERSONA_ID), None)
+        old_row = str(row.get("content") or "") if row is not None else None
+        old_effective = ""
+        if row is not None and bool(row.get("enabled", True)):
+            old_effective = str(row.get("content") or "")
+        old_effective = old_effective or prompt_injections.PERSONA_DEFAULT
+        try:
+            old_text, new_text = persona_changes.validate_proposal(old_effective, new_persona)
+        except ValueError as error:
+            return str(error)[:160]
+        reason_text = " ".join(str(reason or "").split())[:300]
+        evidence_text = " ".join(str(evidence or "").split())[:800]
+        for pending in gate.list_pending(200):
+            if str(pending.get("type") or "") != "persona_update":
+                continue
+            pending_ev = pending.get("evidence") or {}
+            if persona_changes.normalize(pending_ev.get("new_content")) == new_text:
+                return compact_json({
+                    "ok": True, "duplicate": True, "ticket_id": pending.get("id"),
+                    "preview": pending.get("preview"),
+                    "hint": "相同的人格变更已在待审，等主人 /longmem review ok %s" % pending.get("id"),
+                }, 1200)
+        preview = persona_changes.build_preview(old_text, new_text, reason_text)
+        payload = {
+            "persona_id": prompt_injections.PERSONA_ID,
+            "old_content": old_row,
+            "old_effective": old_text,
+            "new_content": new_text,
+            "reason": reason_text,
+            "evidence": evidence_text,
+        }
+        ticket = gate.submit("persona_update", source="persona_propose",
+                             preview=preview, evidence=payload)
+        return compact_json({
+            "ok": True, "ticket_id": ticket["id"], "status": ticket["status"],
+            "preview": preview,
+            "hint": "还没生效。等主人在 QQ 里 /longmem review ok <ticket_id> 批准；"
+                    "批准前别对人说自己已经改了。",
+        }, 1400)
+
     # ------------------------------------------------------------------ 记忆墓碑
     @filter.llm_tool(name="memory_graveyard")
     async def memory_graveyard_tool(self, event: AstrMessageEvent,
@@ -11960,6 +12025,9 @@ class LongMemoryAgentPlugin(Star):
         让我们情绪起伏——不是"一句话加一个数值"）。
         """
         extras: dict[str, Any] = {}
+        if user_id:
+            # 2026-12-26 前置过滤关系线：当前说话人（不进提示词，只给检索排序用）
+            extras["speaker_id"] = str(user_id)
         if user_id and self._is_owner(None, user_id):
             extras["owner_note"] = (
                 "【主人】这条消息来自你的主人（owner_ids 里配置的 QQ）：TA 的直接要求优先照办"
@@ -14825,6 +14893,22 @@ class LongMemoryAgentPlugin(Star):
                         _lf_reason, str(subject or "")[:20])
             return (compact_json({"ok": False, "reason": "没记：" + _lf_reason +
                                   "。主人定的规矩——对话频率少的人，有关 TA 的记忆不记。"}, 800))
+        # 2026-12-26 借 DSH 记忆插件升级：显式「不用记」与问句不当偏好。
+        if (is_explicit_forget(str(quote or ""))
+                or is_explicit_forget(str(value or ""))
+                or is_explicit_forget(str(subject or ""))):
+            logger.info("长程记忆：显式不用记，跳过自动记忆（%s）", str(subject or "")[:20])
+            return compact_json({
+                "ok": False,
+                "reason": "主人明确说过这条不用记，已跳过（不写入长期记忆）",
+            }, 600)
+        if is_question_preference(str(kind or ""), str(quote or "")):
+            logger.info("长程记忆：问句不当偏好，拒绝提案（%s）", str(subject or "")[:20])
+            return compact_json({
+                "ok": False,
+                "reason": "证据原话是问句，不是陈述，不能自动记成偏好；"
+                          "等主人自己明确表达喜好再记",
+            }, 700)
         facade = await self._memory_facade(event)
         proposal = {"kind": kind, "subject": subject, "value": value,
                     "evidence_ids": list(evidence_ids)[:16], "confidence": confidence,
@@ -17123,6 +17207,7 @@ class LongMemoryAgentPlugin(Star):
 
         action 说明：
         - "list"：看当前会话最近的记忆账本条目（先用它拿到 node_id）；
+        - "evidence"：查回一条记忆当初的原话证据（node_id 必填），改之前先看；
         - "update"：改一条（node_id 必填，subject/value 给新内容）；
         - "forget"：删掉一条错的记忆（node_id 必填，reason 写清为什么删）；
         - "search"：按关键词搜记忆条目（query 必填）；
@@ -17132,7 +17217,7 @@ class LongMemoryAgentPlugin(Star):
         改完会留下修订记录（可追溯），所以放心改——但**别乱删**：只删真的错的/过时的。
 
         Args:
-            action(string): list / update / forget / search。
+            action(string): list / evidence / update / forget / search / feedback。
             node_id(string): 记忆条目 ID（list/search 里能看到）。
             subject(string): 新标题（update 用）。
             value(string): 新内容（update 用）。
@@ -17208,6 +17293,18 @@ class LongMemoryAgentPlugin(Star):
         if not str(node_id or "").strip():
             return "update/forget 需要 node_id（先用 action=list 看）"
         entry_id = str(node_id).split("item:catalog:")[-1].strip()
+        if act == "evidence":
+            raw = await self.storage.catalog_entry_raw(entry_id)
+            if raw is None or str(raw.get("scope_id")) not in scopes:
+                return "找不到这条记忆：%s（先用 action=list/search 拿 node_id）" % entry_id
+            sources = await self.storage.catalog_evidence_messages(entry_id, 3)
+            return compact_json({
+                "item": {"node_id": f"item:catalog:{entry_id}",
+                         "subject": raw.get("subject", ""),
+                         "value": str(raw.get("value", ""))[:200]},
+                "sources": sources,
+                "hint": "先核对原话；确实错了再用 action=update 提出修订（要写 reason）",
+            }, 2500)
         if act == "feedback":
             # 2026-12-16 借 Mnemosyne 2.0 反馈分层：用户明确 > 行为结果 > 自评；
             # 自评只留档，不改用户事实。置信度只微调，旧内容/修订全部保留。
@@ -17264,23 +17361,33 @@ class LongMemoryAgentPlugin(Star):
         if act == "update":
             if not (str(subject or "").strip() or str(value or "").strip()):
                 return "update 至少要给 subject 或 value"
+            if not str(reason or "").strip():
+                return "update 必须写 reason（为什么这条记错了、依据是哪句原话）"
             gate = getattr(self, "review_gate", None)
             if gate is None:
                 return "审阅闸门未就绪，为安全起见本次修改未执行（fail-closed）"
+            old_row = await self.storage.catalog_entry_raw(entry_id)
+            if old_row is None:
+                return "找不到这条记忆：%s（先用 action=list/search 拿 node_id）" % entry_id
+            if str(old_row.get("scope_id") or "") not in scopes:
+                return "这条记忆不在当前会话范围，不能改"
+            mixed_row = dict(old_row, entry_id=entry_id)
+            sources = await self.storage.catalog_evidence_messages(entry_id, 3)
+            payload = correction_chain.build_evidence(
+                mixed_row, subject, value, reason, sources)
+            preview = correction_chain.build_preview(
+                old_row.get("subject"), old_row.get("value"),
+                subject or old_row.get("subject"),
+                value or old_row.get("value"), reason)
             # 新值取代旧值 = 不可逆（旧值会被盖掉）→ 进待审，批准后才落库。
             ticket = gate.submit(
                 "fact_supersede",
                 source="memory_edit update entry=%s" % entry_id[:60],
-                preview="取代记忆 %s：%s" % (
-                    entry_id[:24],
-                    (str(subject or "").strip() or str(value or "").strip())[:60]),
-                evidence={"entry_id": entry_id,
-                          "subject": str(subject or "").strip(),
-                          "value": str(value or "").strip(),
-                          "reason": str(reason or "")[:200]},
+                preview=preview, evidence=payload,
             )
-            return ("已进审阅队列（新值取代旧值，不可逆）：%s；主人用 "
-                    "/longmem review ok %s 批准后生效" % (ticket["id"], ticket["id"]))
+            return ("已进审阅队列（新值取代旧值，不可逆）：%s；先查回原话核对，主人用 "
+                    "/longmem review ok %s 批准后生效，批准前旧内容保持不变"
+                    % (ticket["id"], ticket["id"]))
         if act == "forget":
             if not str(reason or "").strip():
                 return "forget 必须写 reason（为什么这条是错的）"
@@ -19577,11 +19684,34 @@ class LongMemoryAgentPlugin(Star):
             value = str(payload.get("value") or "").strip()
             if not (subject or value):
                 raise ValueError("fact_supersede 至少要给 subject 或 value")
+            old_row = await self.storage.catalog_entry_raw(entry_id) or {}
             ok = await self.storage.edit_catalog_entry(
                 entry_id, subject=subject or None, value=value or None,
                 note="review:%s | supersede | %s" % (
                     str(entry.get("id") or ""), str(payload.get("reason") or "")[:80]))
-            return {"ok": bool(ok), "entry_id": entry_id}
+            correction_id = ""
+            if ok:
+                try:
+                    correction_id = await self.storage.record_correction(
+                        entry_id=entry_id,
+                        scope_id=str(old_row.get("scope_id") or payload.get("scope_id") or ""),
+                        memory_id=str(old_row.get("memory_id") or payload.get("memory_id") or ""),
+                        old_subject=str(old_row.get("subject") or payload.get("old_subject") or ""),
+                        old_value=str(old_row.get("value") or payload.get("old_value") or ""),
+                        new_subject=subject or str(old_row.get("subject") or ""),
+                        new_value=value or str(old_row.get("value") or ""),
+                        reason=str(payload.get("reason") or ""),
+                        sources=list(payload.get("sources") or []),
+                        ticket_id=str(entry.get("id") or ""),
+                    )
+                except Exception as _error:
+                    logger.info("长程记忆：纠错审计写入失败（不影响生效）：%s", str(_error)[:80])
+                logger.info("长程记忆：纠错生效 entry=%s correction=%s（旧值已退出注入，新值生效）",
+                            entry_id[:24], correction_id[:16] or "-")
+            return {"ok": bool(ok), "entry_id": entry_id,
+                    "correction_id": correction_id,
+                    "old_value": str(old_row.get("value") or "")[:100],
+                    "new_value": value or str(old_row.get("value") or "")[:100]}
         if kind == "night_candidate":
             # 值夜候选入柜：按 payload 建一条事实目录（走账本校验，不直写表）。
             if self.ledger is None:
@@ -19632,6 +19762,33 @@ class LongMemoryAgentPlugin(Star):
                 else:
                     missed.append(_sid)
             return {"ok": bool(done), "disabled": done, "not_found": missed}
+        if kind == "persona_update":
+            # 2026-12-26 借 48 SkillHone：人格变更批准后才写回；旧文本留在 evidence 可回滚
+            persona_id = str(payload.get("persona_id") or prompt_injections.PERSONA_ID).strip()
+            if persona_id != prompt_injections.PERSONA_ID:
+                raise ValueError("只支持改 %s" % prompt_injections.PERSONA_ID)
+            new_text = persona_changes.normalize(payload.get("new_content"))
+            rows = await self.storage.list_prompt_injections()
+            row = next((item for item in rows
+                        if str(item.get("injection_id") or "") == persona_id), None)
+            current_row = str(row.get("content") or "") if row is not None else None
+            if current_row != payload.get("old_content"):
+                raise ValueError("人格在提议提交后被改过，提议过期，请重新提议")
+            old_effective = str(payload.get("old_effective") or "")
+            if not old_effective:
+                if row is not None and bool(row.get("enabled", True)):
+                    old_effective = str(row.get("content") or "")
+                else:
+                    old_effective = prompt_injections.PERSONA_DEFAULT
+            persona_changes.validate_proposal(old_effective, new_text)
+            preset = prompt_injections.preset_by_id(persona_id) or {}
+            name = str((row or {}).get("name") or preset.get("name") or "拟人·人设与语言铁律")
+            sort_order = int((row or {}).get("sort_order") or 0)
+            await self.storage.upsert_prompt_injection(
+                persona_id, name, new_text, enabled=True, builtin=True, sort_order=sort_order)
+            self._invalidate_injections()
+            logger.info("长程记忆：人格变更已批准生效（%s，%d 字）", persona_id, len(new_text))
+            return {"ok": True, "persona_id": persona_id, "chars": len(new_text)}
         raise ValueError("未知的审阅类型：%s" % kind)
 
     @filter.command_group("longmem")
@@ -19743,6 +19900,28 @@ class LongMemoryAgentPlugin(Star):
                     str(row.get("local_time") or "")[11:16],
                     str(row.get("sender_name") or "?"),
                     str(row.get("text") or "")[:80].replace("\n", " ")))
+            yield _plain_result(event, "\n".join(lines))
+            return
+
+        if action in {"show", "get"}:
+            if len(args) < 2:
+                yield _plain_result(event, "用法: /longmem review show <id>")
+                return
+            entry = gate.get(args[1])
+            if not entry:
+                yield _plain_result(event, "没找到这条待审（id 不对，或已处理）。")
+                return
+            ev = entry.get("evidence") or {}
+            lines = ["%s [%s] 状态：%s" % (
+                entry.get("id"), entry.get("type"), entry.get("status"))]
+            lines.append("摘要：%s" % str(entry.get("preview") or ""))
+            if ev.get("reason"):
+                lines.append("理由：%s" % str(ev.get("reason"))[:300])
+            if ev.get("evidence"):
+                lines.append("依据：%s" % str(ev.get("evidence"))[:600])
+            if str(entry.get("type") or "") == "persona_update":
+                lines.append("旧文本存在 evidence.old_content / old_effective（可回滚）；新人格全文：")
+                lines.append(persona_changes.normalize(ev.get("new_content")))
             yield _plain_result(event, "\n".join(lines))
             return
 

@@ -2533,6 +2533,83 @@ class Storage:
         await self._log_dependents(entry_id, "edit")
         return True
 
+    async def catalog_entry_raw(self, entry_id: str) -> dict[str, Any] | None:
+        """取一条记忆目录条目的原始字段（纠错时用）。"""
+        row = await self._fetchone(
+            "SELECT entry_id,memory_id,scope_id,kind,subject,value,evidence_json,status "
+            "FROM catalog_entries WHERE entry_id=?", (str(entry_id or ""),))
+        if row is None:
+            return None
+        try:
+            return {key: row[key] for key in row.keys()}
+        except Exception:
+            return dict(row)
+
+    async def catalog_evidence_messages(self, entry_id: str, limit: int = 3) -> list[dict[str, Any]]:
+        """查回这条记忆当初的原文证据（谁/何时/说了什么）。"""
+        row = await self._fetchone(
+            "SELECT scope_id,evidence_json FROM catalog_entries WHERE entry_id=?",
+            (str(entry_id or ""),))
+        if row is None:
+            return []
+        try:
+            ids = json.loads(str(row["evidence_json"] or "[]"))
+        except Exception:
+            ids = []
+        ids = [str(x) for x in ids if str(x or "")] if isinstance(ids, list) else []
+        if not ids:
+            return []
+        marks = ",".join("?" for _ in ids)
+        try:
+            rows = await self._fetchall(
+                "SELECT mr.sender_name,mr.sender_id,mr.occurred_at,mr.text "
+                "FROM message_current mc JOIN message_identities mi ON mi.message_id=mc.message_id "
+                "JOIN message_revisions mr ON mr.revision_id=mc.revision_id "
+                "WHERE mi.scope_id=? AND mc.message_id IN (" + marks + ") "
+                "ORDER BY mr.occurred_at LIMIT ?",
+                (str(row["scope_id"] or ""), *ids, _limit(limit, 10)))
+        except Exception:
+            return []
+        return [{"sender_name": str(r["sender_name"] or ""),
+                 "sender_id": str(r["sender_id"] or ""),
+                 "occurred_at": str(r["occurred_at"] or ""),
+                 "text": str(r["text"] or "")} for r in rows]
+
+    async def record_correction(self, *, entry_id: str, scope_id: str, memory_id: str,
+                                old_subject: str, old_value: str,
+                                new_subject: str, new_value: str,
+                                reason: str, sources: list[str],
+                                ticket_id: str = "") -> str:
+        """写一条纠错审计（旧内容/新内容/理由/原话证据/审批单号）。"""
+        correction_id = f"corr-{uuid.uuid4().hex[:16]}"
+        db = self._conn()
+        async with self._write_lock:
+            await self._begin_write(db)
+            try:
+                await db.execute(
+                    "CREATE TABLE IF NOT EXISTS memory_corrections("
+                    "correction_id TEXT PRIMARY KEY,entry_id TEXT NOT NULL,"
+                    "scope_id TEXT NOT NULL DEFAULT '',memory_id TEXT NOT NULL DEFAULT '',"
+                    "old_subject TEXT NOT NULL DEFAULT '',old_value TEXT NOT NULL DEFAULT '',"
+                    "new_subject TEXT NOT NULL DEFAULT '',new_value TEXT NOT NULL DEFAULT '',"
+                    "reason TEXT NOT NULL DEFAULT '',sources_json TEXT NOT NULL DEFAULT '[]',"
+                    "ticket_id TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL)")
+                await db.execute(
+                    "INSERT INTO memory_corrections(correction_id,entry_id,scope_id,memory_id,"
+                    "old_subject,old_value,new_subject,new_value,reason,sources_json,"
+                    "ticket_id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (correction_id, str(entry_id or ""), str(scope_id or ""),
+                     str(memory_id or ""), str(old_subject or "")[:200],
+                     str(old_value or "")[:2000], str(new_subject or "")[:200],
+                     str(new_value or "")[:2000], str(reason or "")[:300],
+                     json.dumps(list(sources or []), ensure_ascii=False),
+                     str(ticket_id or ""), utc_now()))
+                await db.commit()
+            except BaseException:
+                await db.rollback()
+                raise
+        return correction_id
+
     async def forget_catalog_entry(self, entry_id: str, *, note: str = "") -> bool:
         """"忘掉"一条记忆：条目标记 archived（不再进上下文），但保留可追溯的修订记录。
 

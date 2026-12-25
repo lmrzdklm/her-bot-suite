@@ -51,6 +51,16 @@ def hippocampus_options() -> tuple[str, str]:
     return _ACTIVE_HIPPOCAMPUS_OPTIONS
 
 
+# ── 前置过滤（2026-12-26 借鲸梦第②招剩余）：关系线 + 时间重排 ─────────────
+# 同样走快照：from_mapping 刷新，retrieval 惰性取；off/log/on，默认 log。
+_ACTIVE_PREFILTER_OPTIONS: str = "log"
+
+
+def prefilter_options() -> str:
+    """返回 prefilter_mode（off/log/on）；读不到回落 log。"""
+    return _ACTIVE_PREFILTER_OPTIONS
+
+
 # ── 低频对话者不记（2026-12-24）：硬闸开关 + 窗口 + 发言阈值 + 豁免号 ──
 # 同样走快照：from_mapping 刷新，low_freq_gate 惰性取；默认开启。
 _ACTIVE_LOW_FREQ_OPTIONS: tuple[bool, int, int, frozenset[str]] = (
@@ -137,6 +147,7 @@ class PluginConfig:
     # 2026-12-22 海马体两条：现实层（事实/发言/假设/虚构）与固定主题坐标
     reality_layer_mode: str
     topic_coords_mode: str
+    prefilter_mode: str
     write_verify_enabled: bool
     # 2026-12-20 借 dsh-wanwan 1.2：投递验真（动作后只认非只读工具成功）/ 空醒过滤（群巡查没新材料不叫模型）
     wake_verify_enabled: bool
@@ -503,6 +514,8 @@ class PluginConfig:
                                         ("off", "log", "on")),
             topic_coords_mode=_one_of(d.get("topic_coords_mode"), "log",
                                       ("off", "log", "on")),
+            prefilter_mode=_one_of(d.get("prefilter_mode"), "log",
+                                   ("off", "log", "on")),
             write_verify_enabled=bool(d.get("write_verify_enabled", True)),
             wake_verify_enabled=bool(d.get("wake_verify_enabled", False)),
             empty_wake_filter_enabled=bool(d.get("empty_wake_filter_enabled", False)),
@@ -586,6 +599,8 @@ class PluginConfig:
         global _ACTIVE_HIPPOCAMPUS_OPTIONS
         _ACTIVE_HIPPOCAMPUS_OPTIONS = (_cfg.reality_layer_mode,
                                        _cfg.topic_coords_mode)
+        global _ACTIVE_PREFILTER_OPTIONS
+        _ACTIVE_PREFILTER_OPTIONS = _cfg.prefilter_mode
         global _ACTIVE_LOW_FREQ_OPTIONS
         _ACTIVE_LOW_FREQ_OPTIONS = (
             _flag(d.get("low_freq_memory_guard"), True),

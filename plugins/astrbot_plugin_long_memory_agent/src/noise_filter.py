@@ -43,3 +43,34 @@ def is_bot_self(text: str) -> bool:
 def violates_memory_rules(text: str) -> bool:
     """群娱乐噪声或机器人自身细节 → 按规则不该进记忆。"""
     return is_noise(text) or is_bot_self(text)
+
+
+# 2026-12-26 借 DSH 两款记忆插件升级：
+# 1) 问句不当偏好：带问号/疑问口气的话不是陈述，别自动记成偏好。
+# 2) 显式「不用记」：主人明确说别记就跳过，不写自动记忆。
+QUESTION_ENDINGS = ("？", "?", "吗", "呢", "是不是", "有没有", "要不要", "喜不喜欢",
+                    "对不对", "好不好", "行不行", "怎么", "为什么", "哪")
+EXPLICIT_FORGET = (
+    "不用记", "不要记", "别记", "不用记住", "不要记住", "别记住", "不必记",
+    "不需要记", "这个不用记", "这条不用记", "不用写进记忆", "不要写进记忆",
+    "别写进记忆", "忘了吧", "不用留", "别留",
+)
+
+
+def is_question_preference(kind: str, quote: str, source_text: str = "") -> bool:
+    """偏好类记忆的证据若是问句，则不应自动记成偏好。"""
+    if str(kind or "").strip().lower() not in ("preference", "喜好", "偏好"):
+        return False
+    text = " ".join(str(quote or source_text or "").split())
+    if not text:
+        return False
+    return text.endswith(QUESTION_ENDINGS) or any(
+        mark in text for mark in ("？", "?"))
+
+
+def is_explicit_forget(text: str) -> bool:
+    """主人显式说「不用记/别记」。"""
+    raw = str(text or "")
+    if not raw:
+        return False
+    return any(phrase in raw for phrase in EXPLICIT_FORGET)

@@ -42,6 +42,12 @@ _CUE_CACHE_MAX = 16
 _CUE_GATE = _delivery.DeliveryGate()
 _CUE_MIN_CHARS = 6
 _CUE_TITLE = "【这次可能用得上】"
+# 2026-12-26 借 dsh-mind：短追问带上一句再检索（「那就升级吧」「然后呢」）。
+_CUE_LAST: dict[tuple[str, str], str] = {}
+_CUE_LAST_MAX = 32
+_CUE_SHORT_CHARS = 14
+_FOLLOWUP_PREFIXES = ("那", "然后", "接着", "继续", "所以", "这个", "那个",
+                      "它", "他", "她", "还有", "不过", "但是")
 
 
 # ── 证据分影子（任务 A，2026-12-09）─────────────────────────────────────
@@ -476,7 +482,8 @@ class ContextBuilder:
             self, scope_id: str, memory_scopes: Sequence[str], cue: str,
             catalog_rows: Sequence[Any], summary_rows: Sequence[Any],
             top: int, min_score: float, timeout_ms: float,
-            enabled: bool, semantic_floor: float = 0.0) -> list[str]:
+            enabled: bool, semantic_floor: float = 0.0,
+            speaker_id: str = "", speaker_name: str = "") -> list[str]:
         """任务 B：用本轮用户消息预检索，返回 1-3 行「这次可能用得上」。
 
         默认影子：照算照打日志，但调用方不注入。任何异常/超时一律返回空，
@@ -488,6 +495,19 @@ class ContextBuilder:
         norm = re.sub(r"\s+", "", cue_text)
         if len(norm) < _CUE_MIN_CHARS:
             return []
+        # 2026-12-26 短追问带上上一句：仅认同一会话同一说话人的上一句，避免串话题。
+        ctx_key = (str(scope_id), str(speaker_id or ""))
+        prev_cue = _CUE_LAST.get(ctx_key, "")
+        search_cue = cue_text
+        if (prev_cue and prev_cue != cue_text
+                and (len(norm) <= _CUE_SHORT_CHARS
+                     or cue_text.startswith(_FOLLOWUP_PREFIXES))):
+            search_cue = (prev_cue + " " + cue_text).strip()
+            norm = re.sub(r"\s+", "", search_cue)
+            logger.info("长程记忆：短追问补上一句 cue=%s", cue_text[:20])
+        _CUE_LAST[ctx_key] = cue_text
+        while len(_CUE_LAST) > _CUE_LAST_MAX:
+            _CUE_LAST.pop(next(iter(_CUE_LAST)))
         # 2026-12-22 固定主题坐标（借佳佳海马体）：先定位，再决定注不注。
         try:
             from .config import hippocampus_options as _hippo_opts
@@ -498,13 +518,13 @@ class ContextBuilder:
         if _topic_mode in ("log", "on"):
             try:
                 from .topic_coords import locate as _locate
-                _cue_topic = _locate(cue_text)
+                _cue_topic = _locate(search_cue)
                 if _topic_mode == "on" and not _cue_topic.get("located"):
-                    logger.info("长程记忆：主题坐标拒答（未定位）%s", cue_text[:30])
+                    logger.info("长程记忆：主题坐标拒答（未定位）%s", search_cue[:30])
                     return []
             except Exception:
                 _cue_topic = None
-        key = (str(scope_id), norm[:80])
+        key = (str(scope_id), str(speaker_id or ""), norm[:80])
         cached = _CUE_CACHE.get(key)
         elapsed = 0
         if cached is not None:
@@ -523,8 +543,10 @@ class ContextBuilder:
             try:
                 hits = await asyncio.wait_for(
                     self.retrieval.search(
-                        memory_scopes, cue_text, limit=8, semantic=True,
-                        semantic_min_score=semantic_floor),
+                        memory_scopes, search_cue, limit=8, semantic=True,
+                        semantic_min_score=semantic_floor,
+                        speaker_id=speaker_id or None,
+                        speaker_name=speaker_name or None),
                     timeout=max(0.05, float(timeout_ms) / 1000.0))
             except Exception:  # noqa: BLE001 超时/没 embedding 都当没有
                 hits = ()
@@ -564,7 +586,7 @@ class ContextBuilder:
         if _topic_mode in ("log", "on") and lines:
             try:
                 from .topic_coords import gate as _topic_gate
-                _gate = _topic_gate(cue_text, lines)
+                _gate = _topic_gate(search_cue, lines)
                 _keep = list(_gate.get("keep") or [])
                 _axis = str((_gate.get("location") or {}).get("axis") or "-")
                 if _topic_mode == "log":
@@ -948,9 +970,13 @@ class ContextBuilder:
         try:
             from .config import cue_prefetch_options as _cue_opts
             _cue_on, _cue_top, _cue_min, _cue_timeout, _cue_floor = _cue_opts()
+            _extras_map = dict(extras or {})
+            _known_person = _extras_map.get("known_person") or {}
             _cue_lines = await self._cue_prefetch(
                 scope_id, memory_scopes, query, catalog_rows, summary_rows,
-                _cue_top, _cue_min, _cue_timeout, bool(_cue_on), _cue_floor)
+                _cue_top, _cue_min, _cue_timeout, bool(_cue_on), _cue_floor,
+                speaker_id=str(_extras_map.get("speaker_id") or ""),
+                speaker_name=str((_known_person or {}).get("name") or ""))
             if _cue_on and _cue_lines:
                 _cue_text = _CUE_TITLE + "\n" + "\n".join(_cue_lines)
         except Exception:  # noqa: BLE001 锦上添花，绝不打断建上下文

@@ -47,6 +47,8 @@ IRREVERSIBLE_TYPES: dict[str, str] = {
     # 2026-12-17 规则联动：体检按「不记群娱乐/机器人」规则收的总票
     "rule_archive": "规则清理（一次归档多条记忆）",
     "skill_archive": "规则清理（停用违规自学习技能）",
+    # 2026-12-26 借 48 SkillHone：人格变更只提议，主人批准后才生效
+    "persona_update": "人格设定变更（批准后生效）",
 }
 
 _TYPE_ALIASES = {
@@ -62,6 +64,8 @@ _TYPE_ALIASES = {
     "work": "work_send",
     "send_work": "work_send",
     "works": "work_send",
+    "persona": "persona_update",
+    "persona_change": "persona_update",
 }
 
 
