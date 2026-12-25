@@ -8784,6 +8784,21 @@ class LongMemoryAgentPlugin(Star):
         "cover_local_audio", "get_task_status", "cancel_cover_task",
         # 2026-12-24 联动：把插画收进表情库候选（meme_manager）
         "collect_illustration_as_meme",
+        # 2026-12-26 联动检查：把两 bot 各自已启用插件的只读/日常工具接进闲聊
+        # 白名单（工具不存在时自然不会被选，不影响未启用该插件的 bot）。
+        # 家·小屋桥（home_bridge）：聊天里也能自己看家/出门/记家事/走动
+        "home_status", "home_go", "home_note", "home_memories",
+        "home_activity", "home_move", "home_visit", "home_door",
+        # B 站插件：回忆自己看过的视频/查 B 站（小满与小鱼都启用）
+        "bili_recall", "search_bilibili",
+        # office_assistant（小鱼启用）：只读文档/表格
+        "read_file", "read_workbook",
+        # pokepro（小鱼启用）：戳一戳
+        "llm_poke_user",
+        # get_px（小鱼启用）：插画候选
+        "get_px_artworks", "get_px_context",
+        # identity_guard：想改核心规则时只能提议、由主人审批
+        "propose_identity_rule",
     })
 
     # 2026-11-27 省 token：普通对话（判定 action != agent）只需要这几件。

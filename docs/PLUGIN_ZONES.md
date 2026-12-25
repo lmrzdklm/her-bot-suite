@@ -41,6 +41,11 @@ her-bot-suite 的 18 个子插件按“主要任务”归到 6 个区，每个�
 | social ↔ memory | 群梗解释进梗库（2026-12-24） | long_memory `explain_jargon` 自己词库没命中或没释义时，经 `src/memewiki_bridge.py` 调用 memewiki 已注册的 `search_meme_wiki` 工具；命中后写进自己的 `group_lexicon`（confidence 0.8，证据标 memewiki） |
 | content ↔ social | 插画进表情库候选（2026-12-24） | get_px 送图成功后把最近 20 张留档到自身 data_dir/recent/；meme_manager 新增 LLM 工具 `collect_illustration_as_meme`，只接受该目录文件并走现有审核/入待审箱流程 |
 | identity ↔ ops | `/identity` 审批统一主人名单（2026-12-24） | identity_guard 改读 cmd_config.json 的 `admins_id`（与 owner_config 同源）判断查看/审批权限，读不到才退回 AstrBot ADMIN；`by` 记录 `owner:<QQ>` |
+| memory ↔ home_bridge | 聊天里自己看家/出门/记家事/走动（2026-12-26） | long_memory 闲聊工具白名单加入 home_status/home_go/home_note/home_memories/home_activity/home_move/home_visit/home_door；两 bot 都启用了 home_bridge |
+| memory ↔ content(bili) | 聊天里回忆看过的视频/查 B 站（2026-12-26） | long_memory 闲聊工具白名单加入 bili_recall/search_bilibili；小满与小鱼都启用了 bilibili_ai_bot |
+| memory ↔ office | 聊天里只读文档/表格（2026-12-26） | long_memory 闲聊工具白名单加入 office_assistant 的 read_file/read_workbook（小鱼启用） |
+| memory ↔ social | 戳一戳、插画候选进对话（2026-12-26） | long_memory 闲聊工具白名单加入 pokepro 的 llm_poke_user、get_px 的 get_px_artworks/get_px_context（小鱼启用） |
+| identity ↔ memory | 核心规则只能提议、主人审批（2026-12-26） | long_memory 闲聊工具白名单加入 identity_guard 的 propose_identity_rule |
 
 ## 可补联动（候补，尚未写代码）
 
