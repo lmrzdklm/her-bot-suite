@@ -211,6 +211,13 @@ from .src import qq_import
 from .src import injections as prompt_injections
 from .src import persona_changes
 from .src import correction_chain
+from .src import memory_utility
+from .src import auto_dream
+from .src import topic_wiki
+from .src import redline_file
+from .src import lifecycle
+from .src import failure_attribution
+from .src import skill_memory
 from .src import followup
 from .src import state_core as state_core
 from .src import emotion_combo as _emotion_combo  # 组合情绪语气（2026-12-13）
@@ -738,6 +745,11 @@ class LongMemoryAgentPlugin(Star):
         self._injections_cache = None
         root = Path(get_astrbot_data_path()) / "plugin_data" / "astrbot_plugin_long_memory_agent"
         root.mkdir(parents=True, exist_ok=True)
+        self._data_root = root
+        try:
+            redline_file.ensure_file(root)
+        except Exception as error:
+            logger.info("长程记忆：人格红线文件初始化跳过：%s", str(error)[:120])
         (root / "backups").mkdir(exist_ok=True)
         # 2026-12-16：/longmem restore 排队的回滚在 Storage 打开前执行，避免热切连接。
         try:
@@ -4334,6 +4346,17 @@ class LongMemoryAgentPlugin(Star):
                     break
             except Exception as error:
                 logger.info("长程记忆：读取拟人提示词失败：%s", str(error)[:120])
+        # 2026-12-26：人格红线独立成文件，始终追加在提示词末尾；人设怎么改都绕不开
+        try:
+            if not text:
+                text = str(getattr(prompt_injections, "PERSONA_DEFAULT", "") or "").strip()
+            data_root = getattr(self, "_data_root", None)
+            block = (redline_file.redline_block(data_root) if data_root is not None
+                     else redline_file.DEFAULT_REDLINES.strip())
+            if block and "人格红线" not in text:
+                text = (text + "\n\n" + block).strip() if text else block
+        except Exception:
+            pass
         self._persona_cache = text
         return text
 
@@ -6468,6 +6491,57 @@ class LongMemoryAgentPlugin(Star):
             "hint": "还没生效。等主人在 QQ 里 /longmem review ok <ticket_id> 批准；"
                     "批准前别对人说自己已经改了。",
         }, 1400)
+
+    @filter.llm_tool(name="topic_wiki")
+    async def topic_wiki_tool(self, event: AstrMessageEvent, action: str = "list",
+                              topic: str = "", content: str = "", sources: str = "",
+                              query: str = "", limit: int = 10):
+        """主题 Wiki 知识层（带来源锚点）：按主题查/写可回查出处的知识。
+
+        action 说明：
+        - "list"：列最近的主题条目；
+        - "search"：按关键词搜主题/内容（query 必填）；
+        - "upsert"：写入或更新一条主题（topic、content、sources 必填；
+          sources 至少一个来源 id/链接，可逗号分隔，如 "msg-123,URL"）；
+        - "check"：检查所有来源锚点是否有断链（指向已删/归档的记忆）。
+        没有来源锚点的内容不收，避免记忆里编出来的东西变成 wiki。
+
+        Args:
+            action(string): list / search / upsert / check。
+            topic(string): 主题名（upsert 用）。
+            content(string): 主题内容（upsert 用，≤4000 字）。
+            sources(string): 来源锚点（upsert 用；至少一个 id 或链接）。
+            query(string): search 关键词。
+            limit(number): list/search 条数，默认 10。
+        """
+        if self.storage is None:
+            return "记忆系统未就绪"
+        act = str(action or "list").strip().lower()
+        if act in {"list", "search"}:
+            rows = await self.storage.list_topic_wiki(
+                str(query or "") if act == "search" else "", max(1, min(int(limit or 10), 50)))
+            items = [{"topic_key": r.get("topic_key"), "topic": r.get("topic"),
+                      "content": str(r.get("content") or "")[:500],
+                      "sources": r.get("sources_json"), "updated_at": r.get("updated_at")}
+                     for r in rows]
+            return compact_json({"items": items}, 4000)
+        if act == "check":
+            entries = await self.storage.list_topic_wiki("", 200)
+            existing = await self.storage.known_ref_ids()
+            broken = topic_wiki.broken_anchors(entries, existing)
+            return compact_json({"total": len(broken), "broken": broken[:20]}, 2000)
+        if act == "upsert":
+            try:
+                name, body, srcs = topic_wiki.validate(topic, content, sources)
+            except ValueError as error:
+                return str(error)[:200]
+            result = await self.storage.upsert_topic_wiki(name, body, srcs)
+            return compact_json({
+                "ok": bool(result.get("ok")), "topic_key": result.get("topic_key"),
+                "old_content": str(result.get("old_content") or "")[:200],
+                "note": "已写入；旧内容在 old_content 里可回滚",
+            }, 1500)
+        return "不认识的 action：%s（用 list/search/upsert/check）" % act
 
     # ------------------------------------------------------------------ 记忆墓碑
     @filter.llm_tool(name="memory_graveyard")
@@ -17229,10 +17303,11 @@ class LongMemoryAgentPlugin(Star):
         - "feedback"：用户明确纠正/认可某条记忆时记一次反馈（node_id 必填，
           reason 写用户原话大意；signal 可选 user_explicit/outcome/self_eval，
           polarity 可选 up/down）。自评只留档、不改置信度。
+        - "pin" / "unpin"：把一条重要记忆置顶/取消置顶（node_id 必填）。
         改完会留下修订记录（可追溯），所以放心改——但**别乱删**：只删真的错的/过时的。
 
         Args:
-            action(string): list / evidence / update / forget / search / feedback。
+            action(string): list / evidence / update / forget / search / feedback / pin / unpin。
             node_id(string): 记忆条目 ID（list/search 里能看到）。
             subject(string): 新标题（update 用）。
             value(string): 新内容（update 用）。
@@ -17253,18 +17328,28 @@ class LongMemoryAgentPlugin(Star):
         if act == "list":
             rows = await self.storage.recent_catalog(scopes, count)
             from .src import feedback_learning as _fb
+            try:
+                pinned_ids = await self.storage.pinned_entry_ids([r.entry_id for r in rows])
+            except Exception:
+                pinned_ids = set()
             def _item(r):
                 d = {"node_id": f"item:catalog:{r.entry_id}",
                      "subject": r.subject, "value": str(r.value)[:200],
                      "kind": r.kind, "status": r.status,
                      "updated_at": timeutil.to_text(r.updated_at)}
+                try:
+                    info = lifecycle.describe(r, pinned=(r.entry_id in pinned_ids))
+                    d["lifecycle"] = info["label"]
+                    d["pinned"] = info["pinned"]
+                except Exception:
+                    pass
                 hint = _fb.freshness_note(getattr(r, "last_confirmed_at", ""), r.kind)
                 if hint:
                     d["freshness"] = hint
                 return d
             return compact_json({
                 "items": [_item(r) for r in rows],
-                "hint": "update/forget 用这里的 node_id",
+                "hint": "update/forget/pin/unpin 用这里的 node_id；lifecycle=卡片阶段",
             }, 4000)
         if act == "search":
             if not str(query or "").strip():
@@ -17365,14 +17450,35 @@ class LongMemoryAgentPlugin(Star):
                 except BaseException:
                     await db.rollback()
                     raise
+            # 2026-12-26 记忆效用回填：行为结果信号额外记一次 utility（成功/失败）
+            utility_result = None
+            if sig == "outcome":
+                try:
+                    utility_result = await self.storage.record_memory_utility(
+                        entry_id, "success" if pol > 0 else "fail",
+                        note=str(reason or "")[:200], source="memory_edit_feedback")
+                except Exception as error:
+                    logger.info("长程记忆：效用回填失败：%s", str(error)[:100])
             return compact_json({
                 "ok": True, "entry_id": entry_id, "signal": sig,
                 "polarity": "up" if pol > 0 else "down",
                 "old_confidence": old_conf, "new_confidence": new_conf,
                 "delta": delta, "recorded": True,
+                "utility": utility_result,
                 "note": ("自评只留档，不改置信度" if sig == "self_eval"
                          else "已按反馈微调置信度；旧内容保留可回看"),
             }, 2000)
+        if act in {"pin", "unpin"}:
+            row = await self.storage.catalog_entry_raw(entry_id)
+            if row is None or str(row.get("scope_id") or "") not in scopes:
+                return "找不到这条记忆：%s（先用 action=list/search 拿 node_id）" % entry_id
+            if act == "pin":
+                ok = await self.storage.pin_entry(entry_id, note=str(reason or "")[:120])
+                return compact_json({"ok": bool(ok), "entry_id": entry_id, "pinned": True,
+                                     "note": "已置顶：检索小幅加分，不受清晰度衰减影响"}, 1200)
+            ok = await self.storage.unpin_entry(entry_id)
+            return compact_json({"ok": bool(ok), "entry_id": entry_id, "pinned": False,
+                                 "note": "已取消置顶"}, 1200)
         if act == "update":
             if not (str(subject or "").strip() or str(value or "").strip()):
                 return "update 至少要给 subject 或 value"
@@ -19542,6 +19648,10 @@ class LongMemoryAgentPlugin(Star):
                     except Exception as error:
                         logger.warning("长程记忆：每日记忆体检失败：%s", str(error)[:160])
                     last_health = day_key
+                try:
+                    await self._auto_dream_sweep()
+                except Exception as error:
+                    logger.warning("长程记忆：Auto Dream 自省失败：%s", str(error)[:160])
                 if day_key != last_snapshot and self.storage is not None:
                     try:
                         backup_dir = Path(self.storage.path).parent / "backups"
@@ -19561,6 +19671,72 @@ class LongMemoryAgentPlugin(Star):
             except Exception as error:
                 logger.warning("长程记忆：原文池例行刷新失败：%s", str(error)[:200])
             await asyncio.sleep(1800)
+
+    async def _auto_dream_sweep(self) -> dict[str, Any]:
+        """Auto Dream 日/周/月自省（2026-12-26）：只提审阅提案，不改库。"""
+        gate = getattr(self, "review_gate", None)
+        data_root = getattr(self, "_data_root", None)
+        if self.storage is None or gate is None or data_root is None:
+            return {"ok": False, "reason": "not_ready"}
+        state_path = Path(data_root) / "auto_dream_state.json"
+        try:
+            state = (json.loads(state_path.read_text(encoding="utf-8"))
+                     if state_path.exists() else {})
+        except Exception:
+            state = {}
+        now = timeutil.now()
+        try:
+            stats = await self.storage.auto_dream_stats()
+        except Exception:
+            stats = {}
+        pending_keys = set()
+        try:
+            for entry in gate.list_pending(200):
+                pending_keys.add((str(entry.get("source") or ""),
+                                  str(entry.get("preview") or "")))
+        except Exception:
+            pass
+        submitted = 0
+        for level in auto_dream.LEVELS:
+            if not auto_dream.due(level, now, str(state.get(level) or "")):
+                continue
+            try:
+                proposals = auto_dream.build_proposals(level, stats, now)
+            except Exception:
+                proposals = []
+            for item in proposals:
+                key = (str(item.get("source") or ""), str(item.get("preview") or ""))
+                if key in pending_keys:
+                    continue
+                try:
+                    gate.submit(item["type"], source=item.get("source") or "",
+                                preview=item.get("preview") or "",
+                                evidence=item.get("evidence") or {})
+                    submitted += 1
+                    pending_keys.add(key)
+                except Exception as error:
+                    logger.info("长程记忆：自省提案提交失败：%s", str(error)[:120])
+            state[level] = auto_dream.period_key(level, now)
+        try:
+            state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2),
+                                  encoding="utf-8")
+        except Exception:
+            pass
+        # 主题 Wiki 断链检查（只记录）
+        try:
+            entries = await self.storage.list_topic_wiki("", 200)
+            if entries:
+                existing = await self.storage.known_ref_ids()
+                broken = topic_wiki.broken_anchors(entries, existing)
+                if broken:
+                    logger.info("长程记忆：主题Wiki断链 %d 处：%s", len(broken),
+                                "；".join("%s→%s" % (b["topic"][:16], b["ref"][:16])
+                                         for b in broken[:5]))
+        except Exception as error:
+            logger.info("长程记忆：主题Wiki断链检查跳过：%s", str(error)[:120])
+        if submitted:
+            logger.info("长程记忆：Auto Dream 提交自省提案 %d 条（等主人 review）", submitted)
+        return {"ok": True, "submitted": submitted}
 
     async def _memory_health_sweep(self) -> dict[str, Any]:
         """记忆体检（2026-12-17，借 dsh-plastic-memory）：只读扫描→提单待审，自动改库为零。"""
@@ -19804,6 +19980,24 @@ class LongMemoryAgentPlugin(Star):
             self._invalidate_injections()
             logger.info("长程记忆：人格变更已批准生效（%s，%d 字）", persona_id, len(new_text))
             return {"ok": True, "persona_id": persona_id, "chars": len(new_text)}
+        if kind == "dream_proposal":
+            # 2026-12-26 Auto Dream：批准后只记入自省档案（不改记忆库/人格）
+            data_root = getattr(self, "_data_root", None)
+            if data_root is None:
+                return {"ok": True, "recorded": False, "reason": "no_data_root"}
+            path = Path(data_root) / "auto_dream_log.jsonl"
+            record = {"approved_at": timeutil.now().isoformat(),
+                      "source": str(entry.get("source") or ""),
+                      "preview": str(entry.get("preview") or ""),
+                      "evidence": payload}
+            try:
+                with path.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+            except Exception as error:
+                logger.info("长程记忆：自省提案归档失败：%s", str(error)[:120])
+                return {"ok": False, "reason": str(error)[:120]}
+            logger.info("长程记忆：自省提案已归档：%s", str(entry.get("preview") or "")[:80])
+            return {"ok": True, "recorded": True, "file": str(path)}
         raise ValueError("未知的审阅类型：%s" % kind)
 
     @filter.command_group("longmem")

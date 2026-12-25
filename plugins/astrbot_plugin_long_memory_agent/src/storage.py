@@ -2610,6 +2610,291 @@ class Storage:
                 raise
         return correction_id
 
+    # ── 2026-12-26 今日更新：效用回填 / 自省统计 / 主题 Wiki / 置顶 ──────────
+
+    async def record_memory_utility(self, entry_id: str, outcome: str,
+                                    *, note: str = "", source: str = "") -> dict[str, Any]:
+        """回填一条记忆的使用结果（success/partial/fail），返回该条累计统计。"""
+        from .memory_utility import normalize_outcome, utility_score, principle
+        entry_id = str(entry_id or "").strip()
+        if not entry_id:
+            return {"ok": False, "reason": "missing_entry_id"}
+        out = normalize_outcome(outcome)
+        row = await self._fetchone(
+            "SELECT entry_id,memory_id,scope_id FROM catalog_entries WHERE entry_id=?",
+            (entry_id,))
+        if row is None:
+            return {"ok": False, "reason": "entry_not_found"}
+        db = self._conn()
+        async with self._write_lock:
+            await self._begin_write(db)
+            try:
+                await db.execute(
+                    "CREATE TABLE IF NOT EXISTS memory_utility("
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT, entry_id TEXT NOT NULL,"
+                    "memory_id TEXT NOT NULL DEFAULT '', scope_id TEXT NOT NULL DEFAULT '',"
+                    "outcome TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',"
+                    "source TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)")
+                await db.execute(
+                    "INSERT INTO memory_utility(entry_id,memory_id,scope_id,outcome,note,"
+                    "source,created_at) VALUES(?,?,?,?,?,?,?)",
+                    (entry_id, str(row["memory_id"] or ""), str(row["scope_id"] or ""),
+                     out, str(note or "")[:300], str(source or "")[:80], utc_now()))
+                await db.commit()
+            except BaseException:
+                await db.rollback()
+                raise
+        stats = await self.memory_utility_map([entry_id])
+        item = stats.get(entry_id) or {"success": 0, "partial": 0, "fail": 0}
+        item = dict(item)
+        item["utility"] = utility_score(item["success"], item["partial"], item["fail"])
+        item["principle"] = principle(item)
+        return {"ok": True, "entry_id": entry_id, "outcome": out, **item}
+
+    async def memory_utility_map(self, entry_ids: "Sequence[str] | None" = None) -> dict[str, dict]:
+        """entry_id -> {success, partial, fail}。"""
+        db = self._conn()
+        try:
+            await db.execute(
+                "CREATE TABLE IF NOT EXISTS memory_utility("
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, entry_id TEXT NOT NULL,"
+                "memory_id TEXT NOT NULL DEFAULT '', scope_id TEXT NOT NULL DEFAULT '',"
+                "outcome TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',"
+                "source TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)")
+        except Exception:
+            return {}
+        ids = [str(x) for x in (entry_ids or ()) if str(x or "").strip()]
+        try:
+            if ids:
+                marks = ",".join("?" for _ in ids)
+                rows = await self._fetchall(
+                    "SELECT entry_id,outcome,COUNT(*) AS n FROM memory_utility "
+                    "WHERE entry_id IN (" + marks + ") GROUP BY entry_id,outcome", tuple(ids))
+            else:
+                rows = await self._fetchall(
+                    "SELECT entry_id,outcome,COUNT(*) AS n FROM memory_utility "
+                    "GROUP BY entry_id,outcome")
+        except Exception:
+            return {}
+        out: dict[str, dict] = {}
+        for r in rows:
+            d = out.setdefault(str(r["entry_id"]),
+                               {"success": 0, "partial": 0, "fail": 0})
+            o = str(r["outcome"] or "")
+            if o in d:
+                d[o] = int(r["n"] or 0)
+        return out
+
+    async def auto_dream_stats(self) -> dict[str, Any]:
+        """给 Auto Dream 日/周/月自省用的统计（只读，失败返回空统计）。"""
+        stats: dict[str, Any] = {}
+        try:
+            now = utc_now()
+            day_start = now[:10] + "T00:00:00"
+            row = await self._fetchone(
+                "SELECT COUNT(*) AS n FROM catalog_entries WHERE status IN ('active','cold')")
+            stats["active_count"] = int(row["n"] if row else 0)
+            try:
+                row = await self._fetchone(
+                    "SELECT COUNT(*) AS n FROM memory_corrections WHERE created_at>=?",
+                    (day_start,))
+                stats["corrections"] = int(row["n"] if row else 0)
+            except Exception:
+                stats["corrections"] = 0
+            try:
+                row = await self._fetchone(
+                    "SELECT COUNT(*) AS n FROM memory_feedback "
+                    "WHERE polarity<0 AND created_at>=?", (day_start,))
+                stats["feedback_down"] = int(row["n"] if row else 0)
+            except Exception:
+                stats["feedback_down"] = 0
+            try:
+                row = await self._fetchone(
+                    "SELECT COUNT(*) AS n FROM memory_utility "
+                    "WHERE outcome='fail' AND created_at>=?", (day_start,))
+                stats["utility_fail"] = int(row["n"] if row else 0)
+            except Exception:
+                stats["utility_fail"] = 0
+            try:
+                rows = await self._fetchall(
+                    "SELECT subject,recall_count AS n FROM catalog_entries "
+                    "WHERE status='active' ORDER BY recall_count DESC LIMIT 10")
+                stats["top_recalled"] = [
+                    {"subject": str(r["subject"] or ""), "count": int(r["n"] or 0)}
+                    for r in rows if int(r["n"] or 0) > 0]
+            except Exception:
+                stats["top_recalled"] = []
+            try:
+                rows = await self._fetchall(
+                    "SELECT entry_id,subject,outcome,COUNT(*) AS n FROM memory_utility "
+                    "GROUP BY entry_id,outcome")
+                by_id: dict[str, dict] = {}
+                for r in rows:
+                    d = by_id.setdefault(str(r["entry_id"]),
+                                         {"entry_id": str(r["entry_id"]),
+                                          "subject": str(r["subject"] or ""),
+                                          "success": 0, "partial": 0, "fail": 0})
+                    o = str(r["outcome"] or "")
+                    if o in d:
+                        d[o] = int(r["n"] or 0)
+                from .memory_utility import prune_candidates
+                stats["prune_candidates"] = len(prune_candidates(by_id.values()))
+            except Exception:
+                stats["prune_candidates"] = 0
+            try:
+                row = await self._fetchone(
+                    "SELECT COUNT(*) AS n FROM catalog_entries WHERE updated_at>=?",
+                    (now[:7],))
+                stats["added"] = int(row["n"] if row else 0)
+            except Exception:
+                stats["added"] = 0
+        except Exception:
+            return stats
+        return stats
+
+    async def upsert_topic_wiki(self, topic: str, content: str,
+                                sources: "list | str", *, scope_id: str = "") -> dict[str, Any]:
+        """写/更新一条主题 Wiki；旧内容留在返回值里（可回滚）。"""
+        from .topic_wiki import topic_key
+        key = topic_key(topic)
+        if not key:
+            return {"ok": False, "reason": "empty_topic"}
+        src_text = (json.dumps(sources, ensure_ascii=False)
+                    if not isinstance(sources, str) else sources)
+        db = self._conn()
+        try:
+            await db.execute(
+                "CREATE TABLE IF NOT EXISTS topic_wiki("
+                "topic_key TEXT PRIMARY KEY, topic TEXT NOT NULL,"
+                "content TEXT NOT NULL DEFAULT '', sources_json TEXT NOT NULL DEFAULT '[]',"
+                "scope_id TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,"
+                "updated_at TEXT NOT NULL)")
+        except Exception:
+            pass
+        old = await self._fetchone(
+            "SELECT content,sources_json FROM topic_wiki WHERE topic_key=?", (key,))
+        now = utc_now()
+        async with self._write_lock:
+            await self._begin_write(db)
+            try:
+                await db.execute(
+                    "CREATE TABLE IF NOT EXISTS topic_wiki("
+                    "topic_key TEXT PRIMARY KEY, topic TEXT NOT NULL,"
+                    "content TEXT NOT NULL DEFAULT '', sources_json TEXT NOT NULL DEFAULT '[]',"
+                    "scope_id TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,"
+                    "updated_at TEXT NOT NULL)")
+                if old is None:
+                    await db.execute(
+                        "INSERT INTO topic_wiki(topic_key,topic,content,sources_json,"
+                        "scope_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
+                        (key, str(topic)[:80], str(content)[:4000], src_text,
+                         str(scope_id or ""), now, now))
+                else:
+                    await db.execute(
+                        "UPDATE topic_wiki SET topic=?,content=?,sources_json=?,updated_at=? "
+                        "WHERE topic_key=?",
+                        (str(topic)[:80], str(content)[:4000], src_text, now, key))
+                await db.commit()
+            except BaseException:
+                await db.rollback()
+                raise
+        return {"ok": True, "topic_key": key,
+                "old_content": str(old["content"]) if old is not None else "",
+                "old_sources": str(old["sources_json"]) if old is not None else ""}
+
+    async def list_topic_wiki(self, query: str = "", limit: int = 20) -> list[dict]:
+        db = self._conn()
+        try:
+            await db.execute(
+                "CREATE TABLE IF NOT EXISTS topic_wiki("
+                "topic_key TEXT PRIMARY KEY, topic TEXT NOT NULL,"
+                "content TEXT NOT NULL DEFAULT '', sources_json TEXT NOT NULL DEFAULT '[]',"
+                "scope_id TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,"
+                "updated_at TEXT NOT NULL)")
+        except Exception:
+            return []
+        try:
+            q = str(query or "").strip()
+            if q:
+                like = "%" + q + "%"
+                rows = await self._fetchall(
+                    "SELECT * FROM topic_wiki WHERE topic LIKE ? OR content LIKE ? "
+                    "ORDER BY updated_at DESC LIMIT ?", (like, like, int(limit)))
+            else:
+                rows = await self._fetchall(
+                    "SELECT * FROM topic_wiki ORDER BY updated_at DESC LIMIT ?", (int(limit),))
+            return [dict(r) for r in rows]
+        except Exception:
+            return []
+
+    async def pin_entry(self, entry_id: str, *, note: str = "") -> bool:
+        entry_id = str(entry_id or "").strip()
+        if not entry_id:
+            return False
+        db = self._conn()
+        async with self._write_lock:
+            await self._begin_write(db)
+            try:
+                await db.execute(
+                    "CREATE TABLE IF NOT EXISTS memory_pins("
+                    "entry_id TEXT PRIMARY KEY, note TEXT NOT NULL DEFAULT '',"
+                    "pinned_at TEXT NOT NULL)")
+                await db.execute(
+                    "INSERT OR REPLACE INTO memory_pins(entry_id,note,pinned_at) VALUES(?,?,?)",
+                    (entry_id, str(note or "")[:200], utc_now()))
+                await db.commit()
+            except BaseException:
+                await db.rollback()
+                raise
+        return True
+
+    async def unpin_entry(self, entry_id: str) -> bool:
+        db = self._conn()
+        try:
+            await db.execute("DELETE FROM memory_pins WHERE entry_id=?", (str(entry_id),))
+            await db.commit()
+        except Exception:
+            return False
+        return True
+
+    async def pinned_entry_ids(self, entry_ids: "Sequence[str] | None" = None) -> set[str]:
+        db = self._conn()
+        try:
+            await db.execute(
+                "CREATE TABLE IF NOT EXISTS memory_pins("
+                "entry_id TEXT PRIMARY KEY, note TEXT NOT NULL DEFAULT '',"
+                "pinned_at TEXT NOT NULL)")
+        except Exception:
+            return set()
+        try:
+            ids = [str(x) for x in (entry_ids or ()) if str(x or "").strip()]
+            if ids:
+                marks = ",".join("?" for _ in ids)
+                rows = await self._fetchall(
+                    "SELECT entry_id FROM memory_pins WHERE entry_id IN (" + marks + ")",
+                    tuple(ids))
+            else:
+                rows = await self._fetchall("SELECT entry_id FROM memory_pins")
+            return {str(r["entry_id"]) for r in rows}
+        except Exception:
+            return set()
+
+    async def known_ref_ids(self) -> set[str]:
+        """主题 Wiki 断链检查用：仍存在的记忆条目 id + 消息 id 集合。"""
+        ids: set[str] = set()
+        try:
+            rows = await self._fetchall(
+                "SELECT entry_id FROM catalog_entries WHERE status NOT IN ('archived','deleted')")
+            ids |= {str(r["entry_id"]) for r in rows}
+        except Exception:
+            pass
+        try:
+            rows = await self._fetchall("SELECT message_id FROM message_identities")
+            ids |= {str(r["message_id"]) for r in rows}
+        except Exception:
+            pass
+        return ids
+
     async def forget_catalog_entry(self, entry_id: str, *, note: str = "") -> bool:
         """"忘掉"一条记忆：条目标记 archived（不再进上下文），但保留可追溯的修订记录。
 

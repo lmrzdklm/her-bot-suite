@@ -49,6 +49,8 @@ IRREVERSIBLE_TYPES: dict[str, str] = {
     "skill_archive": "规则清理（停用违规自学习技能）",
     # 2026-12-26 借 48 SkillHone：人格变更只提议，主人批准后才生效
     "persona_update": "人格设定变更（批准后生效）",
+    # 2026-12-26 Auto Dream：日/周/月自省提案（批准后只记入自省档案，不改库）
+    "dream_proposal": "自动自省提案（批准后记入自省档案）",
 }
 
 _TYPE_ALIASES = {
@@ -66,6 +68,8 @@ _TYPE_ALIASES = {
     "works": "work_send",
     "persona": "persona_update",
     "persona_change": "persona_update",
+    "dream": "dream_proposal",
+    "auto_dream": "dream_proposal",
 }
 
 

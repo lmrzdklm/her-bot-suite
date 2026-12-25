@@ -19,6 +19,7 @@ from .vector_codec import cosine_scores as _cosine_scores, unpack as _unpack_vec
 from . import zh_segment
 from . import prefilter
 from . import entity_index as _entities
+from . import memory_utility as _utility
 
 
 class EmbeddingAdapter(Protocol):
@@ -174,6 +175,14 @@ class RetrievalService:
         if not rows:
             return []
         lowered = [t.casefold() for t in terms]
+        util_map: dict[str, dict] = {}
+        pinned_ids: set[str] = set()
+        try:
+            entry_ids = [str(r["entry_id"]) for r in rows]
+            util_map = await self.storage.memory_utility_map(entry_ids)
+            pinned_ids = await self.storage.pinned_entry_ids(entry_ids)
+        except Exception:
+            util_map, pinned_ids = {}, set()
         scored: list[tuple[float, Any]] = []
         for row in rows:
             text = "%s %s" % (row["subject"] or "", row["value"] or "")
@@ -185,6 +194,13 @@ class RetrievalService:
             total = keyword + entity * 2.0
             if total <= 0:
                 continue
+            try:
+                eid = str(row["entry_id"])
+                total += _utility.utility_bonus(util_map.get(eid))
+                if eid in pinned_ids:
+                    total += 0.8
+            except Exception:
+                pass
             scored.append((total, row))
         if not scored:
             return []
