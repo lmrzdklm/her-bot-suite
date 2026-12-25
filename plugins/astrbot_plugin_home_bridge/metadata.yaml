@@ -1,8 +1,8 @@
 name: astrbot_plugin_home_bridge
 display_name: 家·小屋桥
-desc: 让小鱼和小满能看家里的状态、让她出门（角色小屋 3D 地图派遣）、把小事记进小家事件流。
-short_desc: 查家的状态、派她出门、记家事（经 companion-hub）
-version: 1.0.0
+desc: 让小满和小鱼自己做主：看家、自己决定出门、选自己在小屋里想做的事、记家事。
+short_desc: 自己的小屋自己做主（看家、出门、选活动、记家事）
+version: 2.0.0
 author: local
 repo: https://example.invalid/home-bridge
 astrbot_version: ">=4.27,<5"

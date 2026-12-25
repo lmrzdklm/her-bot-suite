@@ -1,0 +1,14 @@
+{
+  "name": {
+    "type": "string",
+    "description": "她是谁",
+    "hint": "填「小满」或「小鱼」，决定家事记到谁的家、出门记在谁名下。留空当作小满。",
+    "default": ""
+  },
+  "room_url": {
+    "type": "string",
+    "description": "她自己小屋的地址",
+    "hint": "小满 http://127.0.0.1:5178 ，小鱼 http://127.0.0.1:5179 。留空按名字猜。",
+    "default": ""
+  }
+}
