@@ -217,6 +217,7 @@ from .src import topic_wiki
 from .src import redline_file
 from .src import lifecycle
 from .src import failure_attribution
+from .src import memory_merge as _memory_merge
 from .src import skill_memory
 from .src import followup
 from .src import state_core as state_core
@@ -19748,6 +19749,11 @@ class LongMemoryAgentPlugin(Star):
         try:
             rows = await self.storage.memory_health_entries()
             proposals = _memory_health.scan(rows)
+            # 2026-12-26：重复旧记忆合并（同 subject 且值相似）也走同一道审阅闸
+            try:
+                proposals.extend(_memory_merge.scan(rows))
+            except Exception as _e:  # noqa: BLE001
+                logger.info("长程记忆：重复记忆合并扫描跳过：%s", str(_e)[:120])
             # 2026-12-17 规则联动：自学习技能也按「群娱乐噪声不记」规则体检
             try:
                 manager = self._script_manager()
@@ -19769,6 +19775,8 @@ class LongMemoryAgentPlugin(Star):
 
             def _proposal_key(entry):
                 ev = entry.get("evidence") or {}
+                if str(entry.get("type") or "") == "memory_merge":
+                    return ("memory_merge", str(ev.get("keep_entry_id") or ""))
                 if ev.get("entry_ids"):
                     return ("rule_archive",
                             ",".join(sorted(str(x) for x in ev["entry_ids"])))
@@ -19998,6 +20006,55 @@ class LongMemoryAgentPlugin(Star):
                 return {"ok": False, "reason": str(error)[:120]}
             logger.info("长程记忆：自省提案已归档：%s", str(entry.get("preview") or "")[:80])
             return {"ok": True, "recorded": True, "file": str(path)}
+        if kind == "memory_merge":
+            # 2026-12-26 重复旧记忆合并：最新一条保留并写入合并值，其余归档（不删，可回滚）
+            keep_id = str(payload.get("keep_entry_id") or "").strip()
+            others = [str(x) for x in (payload.get("entry_ids") or []) if str(x)]
+            merged_value = str(payload.get("merged_value") or "").strip()
+            if not keep_id or not merged_value:
+                raise ValueError("memory_merge 缺少 keep_entry_id/merged_value")
+            if len(merged_value) > 2000:
+                raise ValueError("合并值超过 2000 字，拒绝截断写入")
+            keep_row = await self.storage.catalog_entry_raw(keep_id) or {}
+            if not keep_row:
+                raise ValueError("memory_merge 找不到保留条目：%s" % keep_id)
+            old_value = str(keep_row.get("value") or "")
+            ok = await self.storage.edit_catalog_entry(
+                keep_id, value=merged_value,
+                note="review:%s | merge" % str(entry.get("id") or ""))
+            archived: list[str] = []
+            for eid in others:
+                if eid == keep_id:
+                    continue
+                if await self.storage.forget_catalog_entry(
+                        eid, note="review:%s | merged_into_%s" % (
+                            str(entry.get("id") or ""), keep_id)):
+                    archived.append(eid)
+            correction_id = ""
+            if ok:
+                try:
+                    correction_id = await self.storage.record_correction(
+                        entry_id=keep_id,
+                        scope_id=str(keep_row.get("scope_id") or ""),
+                        memory_id=str(keep_row.get("memory_id") or ""),
+                        old_subject=str(keep_row.get("subject") or ""),
+                        old_value=old_value,
+                        new_subject=str(keep_row.get("subject") or ""),
+                        new_value=merged_value,
+                        reason="memory_merge: " + str(payload.get("reason") or ""),
+                        sources=[
+                            str((item or {}).get("entry_id") or "")
+                            for item in (payload.get("originals") or [])
+                            if str((item or {}).get("entry_id") or "")
+                        ],
+                        ticket_id=str(entry.get("id") or ""),
+                    )
+                except Exception as _error:  # noqa: BLE001
+                    logger.info("长程记忆：合并审计写入失败（不影响生效）：%s", str(_error)[:80])
+            logger.info("长程记忆：重复记忆已合并 keep=%s 归档=%d 条（原条目保留可回滚）",
+                        keep_id[:24], len(archived))
+            return {"ok": bool(ok), "keep_entry_id": keep_id,
+                    "archived": archived, "correction_id": correction_id}
         raise ValueError("未知的审阅类型：%s" % kind)
 
     @filter.command_group("longmem")

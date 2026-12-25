@@ -51,6 +51,8 @@ IRREVERSIBLE_TYPES: dict[str, str] = {
     "persona_update": "人格设定变更（批准后生效）",
     # 2026-12-26 Auto Dream：日/周/月自省提案（批准后只记入自省档案，不改库）
     "dream_proposal": "自动自省提案（批准后记入自省档案）",
+    # 2026-12-26 重复旧记忆合并：批准后合成一条，其余旧条目归档保留（不删）
+    "memory_merge": "重复旧记忆合并（批准后合成一条，原条目归档保留）",
 }
 
 _TYPE_ALIASES = {
@@ -70,6 +72,9 @@ _TYPE_ALIASES = {
     "persona_change": "persona_update",
     "dream": "dream_proposal",
     "auto_dream": "dream_proposal",
+    "merge_memory": "memory_merge",
+    "memory_dedupe": "memory_merge",
+    "merge": "memory_merge",
 }
 
 
