@@ -20188,6 +20188,13 @@ class LongMemoryAgentPlugin(Star):
             if str(entry.get("type") or "") == "persona_update":
                 lines.append("旧文本存在 evidence.old_content / old_effective（可回滚）；新人格全文：")
                 lines.append(persona_changes.normalize(ev.get("new_content")))
+            if str(entry.get("type") or "") == "memory_merge":
+                lines.append("合并后内容：%s" % str(ev.get("merged_value") or "")[:600])
+                for item in (ev.get("originals") or [])[:6]:
+                    lines.append("原条目 %s｜%s｜%s" % (
+                        str((item or {}).get("entry_id") or "")[:12],
+                        str((item or {}).get("updated_at") or "")[:10],
+                        str((item or {}).get("value") or "")[:120]))
             yield _plain_result(event, "\n".join(lines))
             return
 
@@ -20198,7 +20205,11 @@ class LongMemoryAgentPlugin(Star):
                 await asyncio.to_thread(pool.export_day, None)
             except Exception as error:
                 logger.info("长程记忆：原文池当天刷新失败：%s", str(error)[:120])
-        pending = gate.list_pending(20)
+        # 2026-12-26：待审按最新优先列（老队列很长时，新票别被截在末尾看不到）
+        pending_all = sorted(gate.list_pending(200),
+                             key=lambda item: str(item.get("created_at") or ""),
+                             reverse=True)
+        pending = pending_all[:10]
         state = gate.status()
         lines = ["审阅闸门：待审 %d 条（今日新增 %d）" % (
             int(state.get("pending") or 0), int(state.get("unreviewed_today") or 0))]
@@ -20207,6 +20218,9 @@ class LongMemoryAgentPlugin(Star):
                 lines.append("  %s [%s] %s" % (
                     entry.get("id"), entry.get("type"),
                     str(entry.get("preview") or "")[:90]))
+            if len(pending_all) > len(pending):
+                lines.append("  （共 %d 条待审，这里只列最新 %d 条；详情用 /longmem review show <id>）"
+                             % (len(pending_all), len(pending)))
         else:
             lines.append("  （没有待审；普通事实写入和压缩摘要照常放行）")
         if pool is not None:
