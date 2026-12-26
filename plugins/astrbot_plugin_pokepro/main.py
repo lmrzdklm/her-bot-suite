@@ -112,9 +112,15 @@ class PokeproPlugin(Star):
     @filter.event_message_type(filter.EventMessageType.ALL)
     async def on_message(self, event: AiocqhttpMessageEvent):
         """监听消息"""
+        bot = getattr(event, "bot", None)
+        if bot is None:
+            # AstrBot 4.30 的 AgentWakeupEvent 等“插件唤醒事件”沿用平台类型、
+            # 也走 event_message_type(ALL)，但没有 .bot，也不是真实 QQ 消息。
+            # 直接跳过，避免 on_message 抛异常把报错刷到聊天里。
+            return
         # 设置定时器用的客户端
         if self.scheduler:
-            self.scheduler.set_client(event.bot)
+            self.scheduler.set_client(bot)
 
         # 收到自己被戳的事件
         if self.cfg.on_poke:
