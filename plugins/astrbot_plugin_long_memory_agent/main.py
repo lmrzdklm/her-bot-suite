@@ -2217,6 +2217,19 @@ class LongMemoryAgentPlugin(Star):
 
     async def _token_budget_allow(self) -> tuple[bool, dict]:
         """额度闸唯一判断入口：返回 (能不能调模型, 状态)。异常一律放行（别因为额度闸把功能搞死）。"""
+        # 2026-12-27 预算闸联动：cost_control 判定超限时，本插件内模型调用也停。
+        try:
+            from .src import cost_gate as _cg
+            _root = getattr(self, "_data_root", None)
+            _gate = _cg.read_state(_root.parent) if _root is not None else {}
+            if _gate.get("exceeded"):
+                return False, {
+                    "level": "stop", "action": "stop",
+                    "note": "成本预算超限（cost_control %s）：%s" % (
+                        _gate.get("dim") or "预算", _gate.get("note") or ""),
+                }
+        except Exception as error:  # noqa: BLE001 - 读不到成本状态就照旧走自己的额度闸
+            logger.info("长程记忆：成本预算状态读取跳过（%s）", str(error)[:120])
         try:
             state = await self._token_budget_state()
         except Exception as error:
@@ -3035,6 +3048,15 @@ class LongMemoryAgentPlugin(Star):
         _is_private = not str(event.get_group_id() or "").strip()
         if (not _is_private and not self._target_group(event)) or event.get_extra(_SKIP_KEY):
             return
+        # 2026-12-27 预算闸联动：cost_control 超限时本轮暂停记忆注入（不花额外 token）。
+        try:
+            from .src import cost_gate as _cg
+            _root = getattr(self, "_data_root", None)
+            if _root is not None and _cg.read_state(_root.parent).get("exceeded"):
+                logger.info("长程记忆：成本预算超限，本轮暂停记忆注入")
+                return
+        except Exception:  # noqa: BLE001 - 读失败照常注入
+            pass
         manifest = await build_runtime_manifest(self.context, req, event=event)
         memory = event.get_extra(_PREFETCH_KEY)
         if not memory and self.context_builder:
@@ -3119,6 +3141,15 @@ class LongMemoryAgentPlugin(Star):
         _debt = _debt_note(self, event)
         if _debt:
             _mem["write_debt"] = _debt
+        _home_hits = self._her_home_memory_note(event)
+        if _home_hits:
+            _mem["home_events"] = _home_hits
+        _meme_terms = self._memewiki_context_note(event)
+        if _meme_terms:
+            _mem["meme_terms"] = _meme_terms
+        _recent_memes = self._meme_history_note(event)
+        if _recent_memes:
+            _mem["recent_memes"] = _recent_memes
         _assoc = self._web_assoc(event)
         if _assoc:
             _mem["web_assoc"] = _assoc
@@ -3305,6 +3336,82 @@ class LongMemoryAgentPlugin(Star):
         except Exception as error:
             logger.info("长程记忆：她自己的家初始化跳过（%s）", str(error)[:80])
             return None
+
+    def _her_home_memory_note(self, event) -> list[dict]:
+        """2026-12-27 家事流↔记忆：把和她当前话题相关的家事当成记忆素材带进上下文。"""
+        try:
+            home = self._her_home()
+            if home is None:
+                return []
+            query = str(event.get_message_str() or "").strip()
+            if not query:
+                return []
+            out = []
+            for hit in home.recall(query, limit=3):
+                out.append({
+                    "when": time.strftime("%m-%d %H:%M", time.localtime(float(hit.get("ts") or 0))),
+                    "topic": str(hit.get("topic") or "")[:20],
+                    "text": str(hit.get("text") or "")[:120],
+                })
+            return out
+        except Exception:  # noqa: BLE001 - 家事读不到不影响正常注入
+            return []
+
+    def _identity_guard_items(self) -> list[dict]:
+        """2026-12-27 合并审批入口：只读身份守卫的待审申报（pending.jsonl）。"""
+        try:
+            root = getattr(self, "_data_root", None)
+            if root is None:
+                return []
+            path = root.parent / "astrbot_plugin_identity_guard" / "pending.jsonl"
+            if not path.exists():
+                return []
+            from .src import identity_pending as _ip
+            return _ip.parse_pending(path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            return []
+
+    async def _resolve_identity_item(self, pid: str, approve: bool, actor: str) -> str | None:
+        """把身份守卫的待审申报走它的 store.resolve 处理；不是它的编号返回 None。"""
+        pid = str(pid or "").strip()
+        if not pid:
+            return None
+        if not any(str(x.get("id")) == pid for x in self._identity_guard_items()):
+            return None
+        try:
+            getter = getattr(self.context, "get_registered_star", None)
+            star = getter("astrbot_plugin_identity_guard") if callable(getter) else None
+            store = getattr(star, "store", None)
+            resolve = getattr(store, "resolve", None)
+            if not callable(resolve):
+                return "身份守卫插件没加载，暂时批不了 %s" % pid
+            return str(resolve(pid, bool(approve), by="owner:%s" % (actor or "")))
+        except Exception as error:  # noqa: BLE001
+            return "身份队列处理失败：%s" % str(error)[:120]
+
+    def _meme_history_note(self, event) -> list[dict]:
+        """2026-12-27 表情包联动：读 meme_manager 的投递记录，记住最近发过哪些表情。"""
+        try:
+            from .src import meme_history as _mh
+            root = getattr(self, "_data_root", None)
+            if root is None:
+                return []
+            origin = str(getattr(event, "unified_msg_origin", "") or "")
+            return _mh.read_recent(root.parent, origin, limit=5)
+        except Exception:  # noqa: BLE001
+            return []
+
+    def _memewiki_context_note(self, event) -> list[dict]:
+        """2026-12-27 梗库进注入：当前消息里出现的梗从 memewiki 只读库取释义。"""
+        try:
+            from .src import memewiki_context as _mw
+            root = getattr(self, "_data_root", None)
+            if root is None:
+                return []
+            db = root.parent / "astrbot_plugin_memewiki" / "memes.db"
+            return _mw.lookup(str(event.get_message_str() or ""), db)
+        except Exception:  # noqa: BLE001
+            return []
 
     def _her_home_allowed(self, event) -> bool:
         """自己的家只在私聊或主人面前翻：群里别人问也不给。"""
@@ -20184,6 +20291,10 @@ class LongMemoryAgentPlugin(Star):
             if not result.get("ok"):
                 reason = result.get("reason") or "unknown"
                 if reason == "not_found":
+                    ident = await self._resolve_identity_item(args[1], True, actor)
+                    if ident is not None:
+                        yield _plain_result(event, "已批准身份守卫申报 %s：%s" % (args[1], ident))
+                        return
                     text = "没找到这条待审（id 可能不对，或已经处理过）。"
                 elif reason == "apply_failed":
                     text = "批准后执行失败：%s（已记为 failed，可查 review_gate.log）" % str(result.get("error") or "")[:160]
@@ -20207,6 +20318,10 @@ class LongMemoryAgentPlugin(Star):
             reason = " ".join(args[2:])
             result = gate.reject(args[1], actor=actor, reason=reason)
             if not result.get("ok"):
+                ident = await self._resolve_identity_item(args[1], False, actor)
+                if ident is not None:
+                    yield _plain_result(event, "已驳回身份守卫申报 %s：%s" % (args[1], ident))
+                    return
                 yield _plain_result(event, "没驳回：%s" % str(result.get("reason") or "not found"))
                 return
             entry = result.get("entry") or {}
@@ -20311,6 +20426,12 @@ class LongMemoryAgentPlugin(Star):
                              % (len(pending_all), len(pending)))
         else:
             lines.append("  （没有待审；普通事实写入和压缩摘要照常放行）")
+        _ident_items = self._identity_guard_items()
+        if _ident_items:
+            lines.append("身份守卫待审 %d 条（同一入口批/驳）：" % len(_ident_items))
+            for _item in _ident_items[:5]:
+                lines.append("  %s [identity_rule] %s" % (
+                    _item.get("id"), str(_item.get("trait") or "")[:60]))
         if pool is not None:
             try:
                 stat = await asyncio.to_thread(pool.status)

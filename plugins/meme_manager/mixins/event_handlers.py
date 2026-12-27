@@ -192,7 +192,9 @@ class EventHandlerMixin:
             return
         history = getattr(self, "_delivery_history", None)
         if history is None:
-            history = self._delivery_history = DeliveryHistory()
+            history = self._delivery_history = DeliveryHistory(
+                path=PLUGIN_DATA_DIR / "delivery_history.json"
+            )
         for image in images:
             if not isinstance(image, Image):
                 continue

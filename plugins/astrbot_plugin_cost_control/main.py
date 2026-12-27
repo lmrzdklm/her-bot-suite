@@ -27,6 +27,7 @@ from .cost_control.ai_diag import AiDiagMixin
 from .cost_control.analytics import AnalyticsMixin
 from .cost_control.attributor import AttributorMixin
 from .cost_control.budget import BudgetMixin
+from .cost_control.budget_state import write_state as write_budget_state
 from .cost_control.cache_diag import CacheDiagMixin
 from .cost_control.commands import CommandsMixin
 from .cost_control.config import get_config
@@ -183,6 +184,15 @@ class Main(
             umo = str(getattr(event, "unified_msg_origin", None) or "")
             model = getattr(req, "model", None) or None
             result = await self.check_budget(umo, model, event=event)
+            # 2026-12-27 预算闸联动：把是否超限写到 plugin_data 的 budget_state.json，
+            # 长程记忆插件只读它来降级/暂停注入；写失败不影响主流程。
+            try:
+                write_budget_state(
+                    getattr(self, "_data_dir", None) or str(self.get_data_dir()),
+                    result,
+                )
+            except Exception as e:
+                logger.warning("[cost_control] 预算状态写入失败: %s", e)
             if result.get("exceeded"):
                 try:
                     handled = await self.apply_over_limit_chain(event, req, result)

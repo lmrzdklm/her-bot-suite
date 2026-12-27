@@ -176,6 +176,7 @@ def test_registers_dashboard_apis_with_metadata_name_casing(webapi):
     assert routes == {
         "/astrbot_plugin_AstrNa/dashboard/state": ["GET"],
         "/astrbot_plugin_AstrNa/dashboard/switch": ["POST"],
+        "/astrbot_plugin_AstrNa/dashboard/ops": ["GET"],
         "/astrbot_plugin_AstrNa/dashboard/setting": ["POST"],
     }
     asyncio.run(star.runtime.terminate())
@@ -227,6 +228,43 @@ def test_state_api_version_matches_metadata(webapi):
     kind, data = asyncio.run(star._webapi_dashboard_state())
     assert kind == "json"
     assert data["version"] == str(metadata["version"])
+    asyncio.run(star.runtime.terminate())
+
+
+def test_ops_api_returns_readonly_snapshot(webapi, tmp_path, monkeypatch):
+    import json
+
+    cost_dir = tmp_path / "plugin_data" / "astrbot_plugin_cost_control"
+    cost_dir.mkdir(parents=True)
+    (cost_dir / "budget_state.json").write_text(
+        json.dumps({"exceeded": True, "dim": "money", "used": 12, "limit": 10}),
+        encoding="utf-8",
+    )
+    star, _, _ = webapi(FakeConfig(), {})
+    main_module = sys.modules[type(star).__module__]
+    monkeypatch.setattr(main_module, "resolve_data_root", lambda: tmp_path)
+
+    kind, data = asyncio.run(star._webapi_dashboard_ops())
+    assert kind == "json"
+    assert data["cost"]["exceeded"] is True
+    assert data["cost"]["dim"] == "money"
+    assert data["recall"]["days"] == 7
+    assert data["recall"]["rows"] == 0
+    assert data["recall"]["today_calls"] == 0
+    assert "generated_at" in data
+    asyncio.run(star.runtime.terminate())
+
+
+def test_ops_api_missing_sources_returns_empty(webapi, tmp_path, monkeypatch):
+    star, _, _ = webapi(FakeConfig(), {})
+    main_module = sys.modules[type(star).__module__]
+    monkeypatch.setattr(main_module, "resolve_data_root", lambda: tmp_path)
+
+    kind, data = asyncio.run(star._webapi_dashboard_ops())
+    assert kind == "json"
+    assert data["cost"] is None
+    assert data["recall"]["rows"] == 0
+    assert data["recall"]["tokens"] == 0
     asyncio.run(star.runtime.terminate())
 
 

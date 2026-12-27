@@ -11,6 +11,7 @@ from .astrna.modules.dashboard_catalog import (
     apply_switch,
     build_state,
 )
+from .astrna.modules.dashboard_ops import build_ops_snapshot, resolve_data_root
 from .astrna.modules.dashboard_settings import apply_setting
 from .astrna.runtime import AstrNaRuntime
 from .astrna.utils.host_tools import prefetch_tool_settings, reset_tool_settings
@@ -98,6 +99,12 @@ class AstrNa(Star):
                 "AstrNa 功能控制台主开关",
             )
             register(
+                f"{base}/ops",
+                self._webapi_dashboard_ops,
+                ["GET"],
+                "AstrNa 功能控制台运营快照（只读）",
+            )
+            register(
                 f"{base}/setting",
                 self._webapi_dashboard_setting,
                 ["POST"],
@@ -123,6 +130,10 @@ class AstrNa(Star):
             )
         finally:
             reset_tool_settings(settings_token)
+
+    async def _webapi_dashboard_ops(self):
+        """只读运营快照：成本预算状态 + 长记忆召回/用量统计。"""
+        return astrbot_web.json_response(build_ops_snapshot(resolve_data_root()))
 
     async def _webapi_dashboard_switch(self):
         try:

@@ -7,6 +7,7 @@ import { createBridge } from "./bridge-client.js";
 import { buildFallbackState } from "./fallback-catalog.js";
 import { normalizeVersion, versionLabel } from "./dashboard-version.js";
 import { computeDashboardCounts, frameTotalText, footerSummaryText } from "./dashboard-counts.js";
+import { formatOpsLines } from "./ops-snapshot.js";
 import { runBoot, BootSkippedError } from "./boot.js";
 import { confirmDialog, errorDialog } from "./modal.js";
 import { createFilmstrip } from "./filmstrip.js";
@@ -319,6 +320,32 @@ async function bootstrap() {
       }
     }
     renderWarnings(state.warnings);
+
+    // 运营快照（只读）：页面进入主界面后拉一次，失败只显示“暂无数据”。
+    async function refreshOps() {
+      const box = $("[data-ops-snapshot]");
+      const linesEl = $("[data-ops-lines]");
+      if (!box || !linesEl) return;
+      let lines = ["暂无数据"];
+      try {
+        const ops = await withTimeout(
+          bridge.apiGet("dashboard/ops"),
+          8000,
+          "读取运营快照",
+        );
+        lines = formatOpsLines(ops);
+      } catch {
+        lines = ["暂无数据"];
+      }
+      linesEl.innerHTML = "";
+      for (const line of lines) {
+        const p = document.createElement("p");
+        p.textContent = line;
+        linesEl.appendChild(p);
+      }
+      box.hidden = false;
+    }
+    refreshOps();
 
     function refreshSwitch(key) {
       const feature = featureMap.get(key);

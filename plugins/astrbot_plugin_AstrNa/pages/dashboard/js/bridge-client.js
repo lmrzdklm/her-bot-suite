@@ -192,6 +192,31 @@ function createMockBridge() {
     },
     onContext() { return () => {}; },
     async apiGet(endpoint) {
+      if (endpoint === "dashboard/ops") {
+        return {
+          cost: {
+            exceeded: false,
+            dim: "money",
+            on_exceeded: "downgrade",
+            metric: "cost",
+            used: 0,
+            limit: 0,
+            note: "预览数据",
+            updated_at: new Date().toISOString(),
+            day: new Date().toISOString().slice(0, 10),
+          },
+          recall: {
+            days: 7,
+            rows: 0,
+            used: 0,
+            tokens: 0,
+            today_calls: 0,
+            today_prompt_tokens: 0,
+            today_completion_tokens: 0,
+          },
+          generated_at: new Date().toISOString(),
+        };
+      }
       if (endpoint !== "dashboard/state") throw new Error(`未知接口: ${endpoint}`);
       return {
         features: state.features.map((item) => ({
