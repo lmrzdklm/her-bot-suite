@@ -1,8 +1,8 @@
 name: astrbot_plugin_home_bridge
 display_name: 家·小屋桥
-desc: 让小满和小鱼自己做主：看家、自己决定出门、选自己在小屋里想做的事、记家事。
+desc: 让小满和小鱼自己做主：看家、自己决定出门、选小屋活动、记家事、互相串门敲门。
 short_desc: 自己的小屋自己做主（看家、出门、选活动、记家事）
-version: 2.0.0
+version: 2.1.0
 author: local
 repo: https://example.invalid/home-bridge
 astrbot_version: ">=4.27,<5"

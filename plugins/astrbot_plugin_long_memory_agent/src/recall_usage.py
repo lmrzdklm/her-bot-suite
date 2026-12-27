@@ -85,6 +85,11 @@ def fragments_from_memory(mem: Any) -> list[dict[str, Any]]:
         if isinstance(x, dict):
             _add(items, seen, "semantic", x.get("subject"),
                  f"{x.get('subject', '')} {x.get('value', '')}")
+    # 2026-12-27 小家联动：家事片段也参与"有没有被用上"的召回计分
+    for x in mem.get("home_events") or []:
+        if isinstance(x, dict):
+            _add(items, seen, "home", x.get("topic") or x.get("ts"),
+                 x.get("text") or "")
     for key, source in (("cue_prefetch", "cue"), ("story_recall", "story"),
                         ("current_index", "index")):
         val = mem.get(key)

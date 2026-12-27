@@ -2894,6 +2894,10 @@ class LongMemoryAgentPlugin(Star):
                 is_wake = True
         except Exception:
             pass
+        try:
+            self._record_sister_home(event)
+        except Exception:
+            pass
         # 2026-11-27 主人要求：私聊只接主人和 2164057009（小鱼），陌生人直接不理。
         # 名单在 config 的 private_allow_ids，留空 = 不限制。必须 stop_event，
         # 否则插件放手后 AstrBot 默认管线会替她回一句。
@@ -3316,6 +3320,31 @@ class LongMemoryAgentPlugin(Star):
         except Exception as error:
             logger.info("长程记忆：姐妹群判断跳过（%s）", str(error)[:80])
             return False
+
+    def _record_sister_home(self, event) -> None:
+        """2026-12-27 补小家联动：小家群里对方 bot 说的话，记进自己的家事流。
+
+        只标 bot 发来的消息（真人发言不进家事），对方说一句记一句、最多 200 字。
+        """
+        try:
+            group = str(event.get_group_id() or "")
+            target = str(getattr(self.settings, "sister_chat_group", "") or "")
+            if not group or not target or group != target:
+                return
+            sender = str(event.get_sender_id() or "")
+            if sender not in self.SIBLING_BOT_IDS:
+                return
+            home = self._her_home()
+            if home is None:
+                return
+            text = str(event.get_message_str() or "").strip()[:200]
+            if not text:
+                return
+            who = str(event.get_sender_name() or sender)
+            home.append_event("home", "%s在小家群说：%s" % (who, text),
+                              source="self", topic="小家群")
+        except Exception:
+            return
 
     # ---- 她自己的家（2026-12-01 接线：事件流/便条/作品/翻回来）----
     def _her_home(self):

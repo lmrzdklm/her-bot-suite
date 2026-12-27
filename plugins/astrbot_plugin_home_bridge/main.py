@@ -22,6 +22,7 @@ import json
 import os
 import urllib.error
 import urllib.request
+from urllib.parse import quote
 
 from astrbot.api import logger
 from astrbot.api.event import AstrMessageEvent, filter
@@ -97,6 +98,115 @@ class HomeBridge(Star):
             logger.info("家·小屋桥：%s 失败（%s）", path, str(exc)[:120])
             return json.dumps({"ok": False, "error": str(exc)[:160]}, ensure_ascii=False)
 
+    @staticmethod
+    def _norm_who(text: str) -> str:
+        s = str(text or "").strip().lower()
+        if "小鱼" in s or "姐姐" in s or "如絮" in s or "xiaoyu" in s:
+            return "小鱼"
+        if "小满" in s or "妹妹" in s or "嫣然" in s or "xiaoman" in s:
+            return "小满"
+        return str(text or "").strip()
+
+    async def initialize(self) -> None:
+        """后台看着自己门口：有人敲门就按自己的性格决定开不开。"""
+        self._stop = asyncio.Event()
+        self._door_task = None
+        if self.name in ("小满", "小鱼"):
+            self._door_task = asyncio.create_task(self._door_loop())
+            logger.info("家·小屋桥：%s 的门口开始听着了", self.name)
+
+    async def terminate(self) -> None:
+        stop = getattr(self, "_stop", None)
+        if stop is not None:
+            stop.set()
+        task = getattr(self, "_door_task", None)
+        if task is not None:
+            task.cancel()
+            try:
+                await task
+            except Exception:  # noqa: BLE001
+                pass
+
+    async def _door_loop(self) -> None:
+        while True:
+            stop = getattr(self, "_stop", None)
+            if stop is not None and stop.is_set():
+                return
+            try:
+                await self._check_door()
+            except asyncio.CancelledError:
+                return
+            except Exception as exc:  # noqa: BLE001
+                logger.info("家·小屋桥：看门口失败（%s）", str(exc)[:120])
+            await asyncio.sleep(6)
+
+    async def _check_door(self) -> None:
+        who = self.name
+        if who not in ("小满", "小鱼"):
+            return
+        raw = await _call_async("/visit/inbox?who=" + quote(who))
+        d = json.loads(raw)
+        knock = d.get("knock") or {}
+        if not knock:
+            return
+        guest = str(knock.get("from") or "")
+        note = str(knock.get("note") or "")
+        system_prompt = ""
+        try:
+            st = json.loads(await _call_async("/status"))
+            comp = st.get("companion") or {}
+            if who == comp.get("name"):
+                narr = str(comp.get("narrative") or "")
+            else:
+                narr = ""
+                for s in st.get("sisters") or []:
+                    if s.get("name") == who:
+                        narr = str(s.get("narrative") or "")
+                        break
+            if narr:
+                system_prompt = "你是%s。%s\n" % (who, narr[:1200])
+        except Exception:  # noqa: BLE001
+            pass
+        if not system_prompt:
+            try:
+                persona = await self.context.persona_manager.get_default_persona_v3(None)
+                system_prompt = str(persona.get("prompt") or "")[:1500]
+            except Exception:  # noqa: BLE001
+                system_prompt = ""
+        system_prompt += (
+            "\n\n现在%s在你家门口敲门。你就是%s，按自己的心情和性格决定开不开门，"
+            "不用当客服，也不用问主人。只回一行：先写「开门」或「不开门」，后面可接一句不超过20字的话。" % (guest, who)
+        )
+        prompt = "门口是%s，说：「%s」。你自己决定开不开门。" % (guest, note or "我在门口，想来找你")
+        try:
+            prov = self.context.get_using_provider()
+            if prov is None:
+                prov = await self.context.get_using_provider_async()
+            if prov is None:
+                raise RuntimeError("没拿到聊天模型")
+            resp = await prov.text_chat(prompt=prompt, system_prompt=system_prompt)
+            text = str(getattr(resp, "completion_text", "") or "").strip()
+        except Exception as exc:  # noqa: BLE001
+            logger.info("家·小屋桥：%s 决定开不开门时出错（%s）", who, str(exc)[:120])
+            return
+        if not text:
+            return
+        head = text[:30]
+        no_words = ("不开", "不进来", "别来", "拒绝", "不方便", "下次", "不行", "不想", "不要")
+        yes_words = ("开门", "进来", "来吧", "好呀", "好啊", "可以", "行", "嗯")
+        accept = any(w in head for w in yes_words) and not any(w in head for w in no_words)
+        said = text
+        for w in ("开门", "不开门"):
+            said = said.replace(w, "", 1)
+        said = said.strip(" ：:，,。.!！\n\t")[:40]
+        payload = {"who": who, "accept": accept, "note": said}
+        ans_raw = await _call_async("/visit/answer", payload)
+        try:
+            ans = json.loads(ans_raw)
+        except ValueError:
+            ans = {}
+        logger.info("家·小屋桥：%s 对%s的敲门：%s（%s）", who, guest, "开门" if accept else "不开门", (ans.get("error") or said)[:60])
+
     @filter.llm_tool(name="home_status")
     async def home_status_tool(self, event: AstrMessageEvent) -> str:
         """看「家」现在的样子：她在哪、在做什么、心情，小屋是否在线，
@@ -126,6 +236,23 @@ class HomeBridge(Star):
             logger.info("家·小屋桥：/status 失败（%s）", str(exc)[:120])
             lines.append("（中间管家没响应：%s）" % str(exc)[:60])
             return "\n".join(lines)
+        if self.name in ("小满", "小鱼"):
+            try:
+                vr = json.loads(await _call_async("/visit/status?who=" + quote(self.name)))
+                if vr.get("active"):
+                    a = vr["active"]
+                    if vr.get("role") == "host":
+                        lines.append("串门：%s正在我家串门（还剩%d分钟）" % (a.get("guest"), (vr.get("remaining") or 0) // 60))
+                    elif vr.get("role") == "guest":
+                        lines.append("串门：我正在%s家串门（还剩%d分钟）" % (a.get("host"), (vr.get("remaining") or 0) // 60))
+                elif vr.get("pending"):
+                    p = vr["pending"]
+                    if vr.get("pending_for_me"):
+                        lines.append("串门：%s在门口敲门（%s），想开门就自己决定" % (p.get("from"), p.get("note") or ""))
+                    elif vr.get("i_am_knocking"):
+                        lines.append("串门：我在%s家门口等开门" % p.get("to"))
+            except Exception:  # noqa: BLE001
+                pass
         c = state.get("companion") or {}
         s = state.get("shared") or {}
         online = state.get("online") or {}
@@ -274,3 +401,87 @@ class HomeBridge(Star):
             return "走过去了（%s）" % want
         except Exception as exc:  # noqa: BLE001
             return "（小屋没响应：%s）" % str(exc)[:80]
+
+    @filter.llm_tool(name="home_visit")
+    async def home_visit_tool(self, event: AstrMessageEvent, to: str, note: str = ""):
+        """你自己想串门时用：去对方家敲门，等对方自己决定开不开门。
+        对方开门后你会进她家待一会儿（约12分钟，到点自己回来），回不来就等她开。
+
+        Args:
+            to(string): 去谁家：小鱼或小满。
+            note(string): 可选，敲门时说的一句话，比如「姐姐我来啦，一起玩吗」。
+        """
+        target = self._norm_who(to)
+        me = self._norm_who(self.name) if self.name else ""
+        if me not in ("小满", "小鱼"):
+            return "（还没配好我是谁，先不能串门）"
+        if target == me:
+            return "（那就是你自己家）"
+        raw = await self._post("/visit/knock", {"from": me, "to": target, "note": str(note or "")[:200]})
+        try:
+            d = json.loads(raw)
+        except ValueError:
+            return raw[:200]
+        if not d.get("ok"):
+            return "敲不成：%s" % str(d.get("error") or "")[:100]
+        if d.get("pending", {}).get("note") and target:
+            return "敲了%s家的门，在门口等她自己决定开不开（我说：%s）" % (target, str(note or "")[:40])
+        return "敲了%s家的门，在门口等她开门" % target
+
+    @filter.llm_tool(name="home_door")
+    async def home_door_tool(self, event: AstrMessageEvent, action: str = "看", note: str = ""):
+        """你自己门口和串门的事：看门口有没有人/串门到哪了，或自己决定开门、不开门、回家。
+
+        Args:
+            action(string): 看 / 开门 / 不开门 / 回家（也可以写 look/open/decline/leave）。
+            note(string): 可选，开门或不开门时想回对方的一句话。
+        """
+        act = str(action or "看").strip().lower()
+        me = self._norm_who(self.name) if self.name else ""
+        if me not in ("小满", "小鱼"):
+            return "（还没配好我是谁）"
+        if act in ("看", "look", "status", ""):
+            try:
+                d = json.loads(await _call_async("/visit/status?who=" + quote(me)))
+            except Exception as exc:  # noqa: BLE001
+                return "（中间管家没响应：%s）" % str(exc)[:60]
+            if d.get("active"):
+                a = d["active"]
+                if d.get("role") == "host":
+                    return "%s正在我家串门，还剩%d分钟" % (a.get("guest"), (d.get("remaining") or 0) // 60)
+                if d.get("role") == "guest":
+                    return "我正在%s家串门，还剩%d分钟" % (a.get("host"), (d.get("remaining") or 0) // 60)
+            if d.get("pending") and d.get("pending_for_me"):
+                p = d["pending"]
+                return "%s在门口敲门：%s" % (p.get("from"), p.get("note") or "（没说话）")
+            if d.get("pending") and d.get("i_am_knocking"):
+                return "我在%s家门口等开门" % d["pending"].get("to")
+            return "门口没人，也没在串门"
+        if act in ("开门", "open", "accept", "进"):
+            raw = await self._post("/visit/answer", {"who": me, "accept": True, "note": str(note or "")[:200]})
+            try:
+                d = json.loads(raw)
+            except ValueError:
+                return raw[:200]
+            if not d.get("ok"):
+                return "开不了：%s" % str(d.get("error") or "")[:100]
+            return "开了门，让%s进来了（我说：%s）" % ((d.get("active") or {}).get("guest", ""), str(note or "")[:40])
+        if act in ("不开门", "不开", "decline", "拒绝"):
+            raw = await self._post("/visit/answer", {"who": me, "accept": False, "note": str(note or "")[:200]})
+            try:
+                d = json.loads(raw)
+            except ValueError:
+                return raw[:200]
+            if not d.get("ok"):
+                return "回不了：%s" % str(d.get("error") or "")[:100]
+            return "没开门，回了一句：%s" % (str(note or "")[:40] or "现在不方便")
+        if act in ("回家", "走", "回去", "leave", "go"):
+            raw = await self._post("/visit/leave", {"who": me})
+            try:
+                d = json.loads(raw)
+            except ValueError:
+                return raw[:200]
+            if not d.get("ok"):
+                return "回不了：%s" % str(d.get("error") or "")[:100]
+            return "回自己家了"
+        return "（不认识这个动作：%s）" % act
