@@ -256,6 +256,7 @@ class PluginConfig:
     sticker_learning: bool
     sticker_max_bytes: int
     sticker_max_count: int
+    sticker_rate: str
     # 2026-12-24：QQ 收藏表情迁移/清理（默认关闭，不影响现有行为）
     sticker_qq_favorite_enabled: bool
     reactions_enabled: bool
@@ -427,6 +428,11 @@ class PluginConfig:
             sticker_learning=bool(d.get("sticker_learning", True)),
             sticker_max_bytes=_int(d.get("sticker_max_bytes"), 8_000_000, 10_000, 30_000_000),
             sticker_max_count=_int(d.get("sticker_max_count"), 2000, 10, 20000),
+            sticker_rate=(
+                str(d.get("sticker_rate", "normal")).strip().lower()
+                if str(d.get("sticker_rate", "normal")).strip().lower()
+                in {"off", "rare", "normal", "more", "many"} else "normal"
+            ),
             sticker_qq_favorite_enabled=bool(d.get("sticker_qq_favorite_enabled", False)),
             reactions_enabled=bool(d.get("reactions_enabled", True)),
             pokes_enabled=bool(d.get("pokes_enabled", True)),

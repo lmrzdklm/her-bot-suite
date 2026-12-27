@@ -184,7 +184,14 @@ from .src.proactive_rules import GLOBAL as RHYTHM_GLOBAL, ProactiveRules
 from .src import opportunities
 from .src.scheduler import ScheduledTask, TaskRunner, TaskScheduler
 from .src.skill_manager import SkillManager, SkillValidationError
-from .src.stickers import StickerError, StickerManager
+from .src.stickers import (
+    StickerError,
+    StickerManager,
+    normalize_sticker_rate,
+    sticker_rate_allows,
+    sticker_rate_hint,
+    sticker_rate_limit,
+)
 from .src.sticker_qq import send_sticker_record as _send_sticker_record_via
 from .src.storage import Storage
 from .src.raw_pool import RawPool
@@ -3949,10 +3956,14 @@ class LongMemoryAgentPlugin(Star):
                     context_data["sticker_inventory"] = {
                         "count": stock.count,
                         "samples": samples,
+                        "rate": self._sticker_rate(),
+                        "rate_hint": sticker_rate_hint(self._sticker_rate()),
                         "hint": ("你的表情包库存有货：接梗/吐槽/卖萌/被逗笑时，用 sticker 动作"
                                  "直接丢一张，或 pick_sticker(query) 按含义挑一个 sticker_id "
                                  "再用 send_sticker 发；也可以直接在正文写 [sticker:关键词] "
-                                 "（如 [sticker:摸鱼]），系统按含义自动换成真表情。"),
+                                 "（如 [sticker:摸鱼]），系统按含义自动换成真表情。"
+                                 "自动发表情遵循 rate 档位，每轮最多一张；"
+                                 "rate=off 时本轮不主动发。"),
                     }
             except Exception:
                 pass
@@ -8060,7 +8071,9 @@ class LongMemoryAgentPlugin(Star):
             if sticker is None:
                 recent = self.stickers.select(limit=1)
                 sticker = recent[0] if recent else None
-            if sticker is not None and self._sticker_available(sticker):
+            if sticker is not None and self._sticker_available(sticker) \
+                    and self._sticker_claim(str(event.get_group_id() or ""),
+                                            sticker.sha256):
                 try:
                     await self._send_sticker_record(sticker, event=event)
                 except Exception as error:
@@ -16793,18 +16806,29 @@ class LongMemoryAgentPlugin(Star):
             token = self._sticker_reply_token = uuid.uuid4().hex
         return f"{scope_id}|{token}"
 
-    def _sticker_claim(self, scope_id: str, sha: str) -> bool:
+    def _sticker_rate(self) -> str:
+        settings = getattr(self, "settings", None)
+        return normalize_sticker_rate(getattr(settings, "sticker_rate", "normal"))
+
+    def _sticker_claim(self, scope_id: str, sha: str, *, honor_rate: bool = True) -> bool:
         """这条回复里这张表情**发过没有**？没发过→登记并返回 True。
 
         已知问题：一次回复弹出三条一模一样的表情。查证后的成因是——
         一次回复里有**三条互不知情的发送路径**：①决策级 sticker 动作
         ②计划里的 sticker 段 ③正文里的 [sticker: id] 占位。模型把"发这张"
         表达了两三遍（写了段、又把占位写进正文），三条路于是各发一遍。
-        这里只做**路径协调**（同一条回复里同一张只认第一次），不限制张数、
-        也不影响不同表情连发。
+        这里做**路径协调**（同一条回复里同一张只认第一次）。
+        2026-12-27 借《思考人格》：自动表情按 sticker_rate 档位限频，
+        除 off 外每轮最多 1 张（sticker_rate_limit）；显式 send_sticker
+        工具传 honor_rate=False，不受档位/上限影响。
         """
         sha = str(sha or "").strip()
         if not sha:
+            return False
+        rate = self._sticker_rate()
+        limit = sticker_rate_limit(rate)
+        if honor_rate and not sticker_rate_allows(rate, 0):
+            logger.info("长程记忆：表情频率档=off，跳过自动表情（%s）", str(sha)[:12])
             return False
         # 2026-12-04：跨回复去重。一条回复刚发完，紧接着又起了一条回复
         # （私聊判 ignore 后被"例外重判"再跑一遍），令牌一换旧登记就被清空，
@@ -16829,6 +16853,12 @@ class LongMemoryAgentPlugin(Star):
         if claims.get("__token__") != token:
             claims.clear()
             claims["__token__"] = token
+        if honor_rate:
+            sent = sum(1 for key in claims if not str(key).startswith("__"))
+            if not sticker_rate_allows(rate, sent):
+                logger.info("长程记忆：本轮已发 %d 张表情，达到每轮上限 %d（%s）",
+                            sent, limit, str(sha)[:12])
+                return False
         if claims.get(str(sha)):
             logger.info("长程记忆：这张表情在本次回复里已发过，跳过重复（%s）", str(sha)[:12])
             return False
@@ -16879,7 +16909,8 @@ class LongMemoryAgentPlugin(Star):
                 return "QQ 网关未就绪"
             if not self._sticker_available(sticker):
                 return "没有可发送的表情包（可用 list_stickers 翻库存）"
-            if not self._sticker_claim("private:" + peer, sticker.sha256):
+            if not self._sticker_claim("private:" + peer, sticker.sha256,
+                                       honor_rate=False):
                 return "这张表情刚发过，这次就不重复了"
             if not await self._send_sticker_record(sticker, user_id=peer):
                 return "表情包发送失败"
@@ -16900,7 +16931,8 @@ class LongMemoryAgentPlugin(Star):
             return "QQ 网关未就绪"
         if not self._sticker_available(sticker):
             return "没有可发送的表情包（可用 list_stickers 翻库存）"
-        if not self._sticker_claim(target_group, sticker.sha256):
+        if not self._sticker_claim(target_group, sticker.sha256,
+                                   honor_rate=False):
             return "这张表情刚发过，这次就不重复了"
         if not await self._send_sticker_record(sticker, group_id=target_group):
             return "表情包发送失败"

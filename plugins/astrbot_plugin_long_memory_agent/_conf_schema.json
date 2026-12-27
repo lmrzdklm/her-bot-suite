@@ -266,6 +266,11 @@
     "description": "表情库最大数量",
     "default": 2000
   },
+  "sticker_rate": {
+    "type": "string",
+    "description": "自动发表情包的频率档：off（关）/ rare（很少）/ normal（适中）/ more（较多）/ many（很多）；每轮最多一张，显式 send_sticker 不受限",
+    "default": "normal"
+  },
   "sticker_qq_favorite_enabled": {
     "type": "bool",
     "description": "发送表情时优先使用 QQ 收藏表情（需先在云端迁移绑定 qq_md5）；默认关闭",

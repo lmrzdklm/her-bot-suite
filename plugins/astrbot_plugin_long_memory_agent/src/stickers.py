@@ -23,6 +23,38 @@ from typing import Any, Protocol
 _STICKER_WEIGHTS = (("summary", 6.0), ("description", 4.0))
 _CJK_RE = re.compile(r"[\u3400-\u9fff]")
 
+# 2026-12-27 借《思考人格》表情包设计：频率档 + 每轮最多一张。
+# 频率档只控制“她自己想发”的自动表情；显式 send_sticker 工具不受 off/上限影响。
+STICKER_RATE_CHOICES = ("off", "rare", "normal", "more", "many")
+STICKER_MAX_PER_REPLY = 1
+STICKER_RATE_HINTS = {
+    "off": "本轮不要主动发表情包（用户明确要求时除外）。",
+    "rare": "很少发表情包：只有特别贴切时才发，大多数回复只发文字。",
+    "normal": "适中：合适就发，每轮最多一张。",
+    "more": "较多：接梗/吐槽/安慰时积极配一张，每轮最多一张。",
+    "many": "很多：只要气氛合适就配一张，每轮最多一张。",
+}
+
+
+def normalize_sticker_rate(value: Any) -> str:
+    rate = str(value or "normal").strip().lower()
+    return rate if rate in STICKER_RATE_CHOICES else "normal"
+
+
+def sticker_rate_limit(value: Any) -> int:
+    """每轮自动表情张数上限；off 为 0，其余档默认每轮最多 1 张。"""
+    return 0 if normalize_sticker_rate(value) == "off" else STICKER_MAX_PER_REPLY
+
+
+def sticker_rate_hint(value: Any) -> str:
+    return STICKER_RATE_HINTS[normalize_sticker_rate(value)]
+
+
+def sticker_rate_allows(value: Any, sent_count: int) -> bool:
+    """当前档位下，本轮已发 sent_count 张时是否还能再发自动表情。"""
+    limit = sticker_rate_limit(value)
+    return limit > 0 and int(sent_count) < limit
+
 
 def terms(query: str) -> list[str]:
     """按空白/中英标点切词，全小写。"""
