@@ -131,8 +131,6 @@ CREATE TABLE IF NOT EXISTS event_payloads(event_id TEXT PRIMARY KEY REFERENCES e
 CREATE TABLE IF NOT EXISTS message_identities(message_id TEXT PRIMARY KEY,scope_id TEXT NOT NULL REFERENCES scopes(scope_id) ON DELETE CASCADE,upstream_message_id TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(scope_id,upstream_message_id));
 CREATE TABLE IF NOT EXISTS message_revisions(revision_id TEXT PRIMARY KEY,message_id TEXT NOT NULL REFERENCES message_identities(message_id) ON DELETE CASCADE,event_id TEXT NOT NULL REFERENCES event_headers(event_id) ON DELETE CASCADE,revision_no INTEGER NOT NULL,sender_id TEXT NOT NULL,sender_name TEXT NOT NULL,text TEXT NOT NULL,parts_json TEXT NOT NULL,reply_to TEXT,occurred_at TEXT NOT NULL,is_deleted INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,UNIQUE(message_id,revision_no));
 CREATE TABLE IF NOT EXISTS message_current(message_id TEXT PRIMARY KEY REFERENCES message_identities(message_id) ON DELETE CASCADE,revision_id TEXT NOT NULL REFERENCES message_revisions(revision_id) ON DELETE CASCADE,scope_seq INTEGER NOT NULL,is_deleted INTEGER NOT NULL DEFAULT 0);
-CREATE TABLE IF NOT EXISTS threads(thread_id TEXT PRIMARY KEY,scope_id TEXT NOT NULL REFERENCES scopes(scope_id) ON DELETE CASCADE,root_message_id TEXT REFERENCES message_identities(message_id) ON DELETE SET NULL,created_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS episodes(episode_id TEXT PRIMARY KEY,scope_id TEXT NOT NULL REFERENCES scopes(scope_id) ON DELETE CASCADE,start_seq INTEGER NOT NULL,end_seq INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'open',topic TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS summary_nodes(summary_id TEXT PRIMARY KEY,scope_id TEXT NOT NULL REFERENCES scopes(scope_id) ON DELETE CASCADE,level INTEGER NOT NULL CHECK(level BETWEEN 1 AND 3),start_seq INTEGER NOT NULL,end_seq INTEGER NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,topics_json TEXT NOT NULL,manifest_json TEXT NOT NULL,model TEXT NOT NULL DEFAULT '',prompt_version TEXT NOT NULL DEFAULT '1',status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS summary_inputs(summary_id TEXT NOT NULL REFERENCES summary_nodes(summary_id) ON DELETE CASCADE,input_message_id TEXT REFERENCES message_identities(message_id) ON DELETE CASCADE,input_summary_id TEXT REFERENCES summary_nodes(summary_id) ON DELETE CASCADE,CHECK((input_message_id IS NOT NULL)!=(input_summary_id IS NOT NULL)),UNIQUE(summary_id,input_message_id,input_summary_id));
 CREATE TABLE IF NOT EXISTS summary_citations(summary_id TEXT NOT NULL REFERENCES summary_nodes(summary_id) ON DELETE CASCADE,message_id TEXT NOT NULL REFERENCES message_identities(message_id) ON DELETE CASCADE,quote TEXT NOT NULL DEFAULT '',PRIMARY KEY(summary_id,message_id));
@@ -144,8 +142,6 @@ CREATE TABLE IF NOT EXISTS jobs(job_id TEXT PRIMARY KEY,scope_id TEXT REFERENCES
 CREATE TABLE IF NOT EXISTS embeddings(embedding_id TEXT PRIMARY KEY,scope_id TEXT NOT NULL REFERENCES scopes(scope_id) ON DELETE CASCADE,owner_type TEXT NOT NULL,owner_id TEXT NOT NULL,model TEXT NOT NULL,dimensions INTEGER NOT NULL,vector_json TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(scope_id,owner_type,owner_id,model));
 CREATE TABLE IF NOT EXISTS stickers(sticker_id TEXT PRIMARY KEY,sha256 TEXT NOT NULL UNIQUE,path TEXT NOT NULL,mime_type TEXT NOT NULL,size_bytes INTEGER NOT NULL,metadata_json TEXT NOT NULL,created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sticker_sources(sticker_id TEXT NOT NULL REFERENCES stickers(sticker_id) ON DELETE CASCADE,message_id TEXT NOT NULL REFERENCES message_identities(message_id) ON DELETE CASCADE,PRIMARY KEY(sticker_id,message_id));
-CREATE TABLE IF NOT EXISTS interactions(interaction_id TEXT PRIMARY KEY,scope_id TEXT NOT NULL REFERENCES scopes(scope_id) ON DELETE CASCADE,user_id TEXT,action TEXT NOT NULL,message_id TEXT,occurred_at TEXT NOT NULL,metadata_json TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS audit_logs(audit_id TEXT PRIMARY KEY,scope_id TEXT REFERENCES scopes(scope_id) ON DELETE SET NULL,actor_id TEXT NOT NULL,action TEXT NOT NULL,target TEXT NOT NULL,result TEXT NOT NULL,metadata_json TEXT NOT NULL,created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS group_style_rules(rule_id TEXT PRIMARY KEY,scope_id TEXT NOT NULL REFERENCES scopes(scope_id) ON DELETE CASCADE,situation TEXT NOT NULL,style TEXT NOT NULL,evidence_message_id TEXT NOT NULL DEFAULT '',hits INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(scope_id,situation,style));
 CREATE TABLE IF NOT EXISTS group_lexicon(term_id TEXT PRIMARY KEY,scope_id TEXT NOT NULL REFERENCES scopes(scope_id) ON DELETE CASCADE,term TEXT NOT NULL,meaning TEXT NOT NULL DEFAULT '',confidence REAL NOT NULL DEFAULT 0.5,evidence_message_id TEXT NOT NULL DEFAULT '',first_seen TEXT NOT NULL,last_seen TEXT NOT NULL,uses INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL,UNIQUE(scope_id,term));
 CREATE TABLE IF NOT EXISTS person_profiles(person_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,display_name TEXT NOT NULL DEFAULT '',points_json TEXT NOT NULL DEFAULT '[]',know_counts INTEGER NOT NULL DEFAULT 0,first_known TEXT NOT NULL,last_known TEXT NOT NULL,updated_at TEXT NOT NULL,scope_id TEXT NOT NULL DEFAULT '');
@@ -1901,7 +1897,6 @@ class Storage:
                 await db.execute("DELETE FROM scopes")
                 await db.execute("DELETE FROM stickers")
                 await db.execute("DELETE FROM jobs")
-                await db.execute("DELETE FROM audit_logs")
                 # 已知问题：点了"清空全部记忆"，情绪/任务/日程还留着。
                 # 记忆相关的一律清干净——scopes 靠外键级联带走消息/摘要/话题/印象/好感/风格，
                 # 下面这些是各自独立的表，要显式删。
@@ -2068,13 +2063,6 @@ class Storage:
             cursor = await self._conn().execute("UPDATE jobs SET status=?,lease_owner=NULL,lease_until=NULL,last_error=?,updated_at=? WHERE job_id=? AND status='leased' AND lease_owner=?", (status, error, utc_now(), job_id, worker))
             await self._conn().commit()
             return cursor.rowcount == 1
-
-    async def write_audit(self, actor_id: str, action: str, target: str, result: str, metadata: Mapping[str, Any] | None = None, scope_id: str | None = None) -> str:
-        audit_id = uuid.uuid4().hex
-        async with self._write_lock:
-            await self._conn().execute("INSERT INTO audit_logs VALUES(?,?,?,?,?,?,?,?)", (audit_id, scope_id, actor_id, action, target, result, _json(dict(metadata or {})), utc_now()))
-            await self._conn().commit()
-        return audit_id
 
     async def cleanup_media(self, paths: Sequence[str | Path]) -> list[Path]:
         removed: list[Path] = []

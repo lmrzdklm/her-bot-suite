@@ -891,7 +891,6 @@ class LongMemoryAgentPlugin(Star):
                 self.context,
                 self.dashboard,
                 group_authorizer=lambda group_id: self.settings.allows_group(group_id),
-                audit_callback=self._audit_callback,
             )
         self.stickers = StickerManager(
             root / "stickers",
@@ -2685,10 +2684,6 @@ class LongMemoryAgentPlugin(Star):
             if adapter is not None:
                 logger.info("长程记忆：Embedding provider 已就绪（延迟补绑成功）")
                 return
-
-    async def _audit_callback(self, record: dict[str, Any]) -> None:
-        if self.storage and hasattr(self.storage, "write_audit"):
-            await self.storage.write_audit(record)
 
     @filter.event_message_type(filter.EventMessageType.ALL)
     @filter.platform_adapter_type(
