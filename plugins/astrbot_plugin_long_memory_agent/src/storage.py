@@ -535,6 +535,33 @@ class Storage:
             await self._conn().commit()
         return int(cursor.rowcount or 0)
 
+    # ---- 召回使用回填（2026-12-27，借 bigeye recall_judge）：只追加，不改任何记忆 ----
+    async def record_recall_usage(self, turn_id: str, scope_id: str,
+                                  items: list[dict[str, Any]]) -> None:
+        if not items:
+            return
+        async with self._write_lock:
+            db = self._conn()
+            await db.execute(
+                "CREATE TABLE IF NOT EXISTS recall_usage_log("
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT, turn_id TEXT,"
+                "scope_id TEXT, source TEXT, ref_id TEXT, fragment_grams INTEGER,"
+                "reply_grams INTEGER, shared_grams INTEGER, used INTEGER,"
+                "reply_chars INTEGER, reply_excerpt TEXT)")
+            now = utc_now()
+            await db.executemany(
+                "INSERT INTO recall_usage_log(created_at,turn_id,scope_id,source,ref_id,"
+                "fragment_grams,reply_grams,shared_grams,used,reply_chars,reply_excerpt)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                [(now, str(turn_id or ""), str(scope_id or ""),
+                  str(it.get("source") or ""), str(it.get("ref_id") or ""),
+                  int(it.get("fragment_grams") or 0), int(it.get("reply_grams") or 0),
+                  int(it.get("shared_grams") or 0), 1 if it.get("used") else 0,
+                  int(it.get("reply_chars") or 0),
+                  str(it.get("reply_excerpt") or "")[:200])
+                 for it in items])
+            await db.commit()
+
     # ---- 用量统计（openclaw usage-tracking 移植） ----
     async def add_usage(self, calls: int = 1, prompt_tokens: int = 0,
                         completion_tokens: int = 0, scope_id: str = "",

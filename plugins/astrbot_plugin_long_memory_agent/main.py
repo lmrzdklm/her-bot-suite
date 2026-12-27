@@ -262,6 +262,7 @@ _PAGE_PREFIX = f"/{_PLUGIN_NAME}/page"
 
 _PREFETCH_KEY = "long_memory_agent.prefetched_context"
 _SKIP_KEY = "long_memory_agent.skip_injection"
+_RECALL_SNAPSHOT_KEY = "long_memory_agent.recall_snapshot"
 
 # 上下文详细程度（压缩档次）：注入的记忆上下文与工具清单随档次整体缩放。
 # 倍数作用在各项上下文配置上（是缩放不是覆盖）——单项配置照常可调，
@@ -3125,6 +3126,21 @@ class LongMemoryAgentPlugin(Star):
             {"runtime_manifest": manifest, "retrieved_memory": _mem},
             self._context_char_budget(),
         )
+        # 2026-12-27 召回使用回填（借 bigeye recall_judge）：只记下本轮注入的片段，
+        # 等最终回复出来再算 3-gram 重叠；不改注入、不改行为。
+        try:
+            from .src import recall_usage as _ru
+            if _ru.enabled():
+                _snap = event.get_extra(_RECALL_SNAPSHOT_KEY)
+                _turn_id = (str(_snap.get("turn_id") or "")
+                            if isinstance(_snap, dict) else "")
+                event.set_extra(_RECALL_SNAPSHOT_KEY, {
+                    "turn_id": _turn_id or str(time.time_ns()),
+                    "scope": self._conversation_key(event),
+                    "fragments": _ru.fragments_from_memory(_mem),
+                })
+        except Exception as _ru_err:
+            logger.info("长程记忆：召回回填快照跳过（%s）", str(_ru_err)[:80])
         _body_text = self._body_shadow_note(event)
         self._decay_shadow_note(event)
         if _body_text:
@@ -8155,9 +8171,12 @@ class LongMemoryAgentPlugin(Star):
             chain = getattr(result, "chain", None) or []
             changed = False
             new_chain = []
+            reply_texts: list[str] = []
             for comp in chain:
                 if isinstance(comp, Plain):
                     raw = getattr(comp, "text", "") or ""
+                    if str(raw).strip():
+                        reply_texts.append(str(raw))
                     # 2026-11-21: 其他插件发的多行结构化消息（签到卡/天气/简报）不归她管
                     if "\n" in raw:
                         new_chain.append(comp)
@@ -8174,8 +8193,40 @@ class LongMemoryAgentPlugin(Star):
                 logger.info("长程记忆：总出口闸改写过一条消息（%d 段 → %d 段）",
                             len(chain), len(new_chain))
             _debt_mark_reply(self, event)
+            # 2026-12-27 召回使用回填（借 bigeye recall_judge）：只记数，绝不影响发送
+            try:
+                await self._record_recall_usage(event, "\n".join(reply_texts))
+            except Exception as _ru_err:
+                logger.info("长程记忆：召回回填跳过（%s）", str(_ru_err)[:80])
         except Exception as error:
             logger.info("长程记忆：总出口闸异常，已放过（不阻断发送）：%s", str(error)[:150])
+
+    async def _record_recall_usage(self, event: AstrMessageEvent, reply_text: str) -> None:
+        """用最终回复判一轮「注入的记忆有没有被用上」，只追加 recall_usage_log。"""
+        snap = event.get_extra(_RECALL_SNAPSHOT_KEY)
+        if not isinstance(snap, dict):
+            return
+        event.set_extra(_RECALL_SNAPSHOT_KEY, None)
+        frags = snap.get("fragments") or []
+        if not frags or self.storage is None or self._stopping:
+            return
+        from .src import recall_usage as _ru
+        if not _ru.enabled():
+            return
+        judged = _ru.judge(reply_text, frags)
+        if not judged:
+            return
+        try:
+            await self.storage.record_recall_usage(
+                str(snap.get("turn_id") or ""), str(snap.get("scope") or ""), judged)
+        except Exception as error:
+            logger.info("长程记忆：召回回填写库跳过（%s）", str(error)[:80])
+        try:
+            logger.info("长程记忆：召回回填 %s | %s",
+                        _ru.summary_line(judged),
+                        " ".join(str(reply_text or "").split())[:30])
+        except Exception:
+            pass
 
     def _sanitize_outgoing(self, text: Any, *,
                             skip_self_repeat: bool = False) -> str:
