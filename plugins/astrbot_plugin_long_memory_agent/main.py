@@ -14955,6 +14955,8 @@ class LongMemoryAgentPlugin(Star):
                 否则以后问「我的喜好是什么」「我们约定过什么」这类抽象问题检索不到。
             value(string): 有证据支持的内容；一条里涉及多个人物/地点/话题时要写全，不能只写第一个。
                 你自己答应的事、称呼约定、你定的规矩也要记（kind=decision/rule）。
+                若同一个人/事在不同条件下结论不同、容易和已有记忆混淆，在同一条 value 里
+                写明「适用条件：…；例外：…」（别另存一条），以后检索会一起带出来。
             evidence_ids(array[string]): 当前群内部消息ID。
             confidence(number): 0到1的置信度。
             nature_reason(string): 判据：为什么判成这样（是真事/玩笑/约定/一时的气话），
@@ -17311,7 +17313,7 @@ class LongMemoryAgentPlugin(Star):
             action(string): list / evidence / update / forget / search / feedback / pin / unpin。
             node_id(string): 记忆条目 ID（list/search 里能看到）。
             subject(string): 新标题（update 用）。
-            value(string): 新内容（update 用）。
+            value(string): 新内容（update 用）；若这条有适用边界，保留或补上「适用条件：…；例外：…」。
             reason(string): 为什么要改/删（会记进审计，forget 必填）。
             query(string): search 的关键词。
             limit(number): list/search 返回条数，默认 10。
