@@ -83,13 +83,18 @@ class RecallUsageTest(unittest.TestCase):
                                          "text": "拿铁呀"}])[0]
         self.assertEqual(short["shared_grams"], 1)
         self.assertTrue(short["used"])
+        self.assertGreater(short["fragment_tokens"], 0)
+        self.assertGreater(short["reply_tokens"], 0)
 
     def test_empty_reply_and_summary_line(self):
         frags = [{"source": "summary", "ref_id": "s1", "text": "一起去了公园"}]
         res = ru.judge("", frags)
         self.assertFalse(res[0]["used"])
-        self.assertIn("注入=1 用上=0", ru.summary_line(res))
-        self.assertIn("注入=1 用上=1", ru.summary_line(ru.judge("一起去了公园", frags)))
+        self.assertIn("注入=1", ru.summary_line(res))
+        self.assertIn("用上=0", ru.summary_line(res))
+        self.assertIn("注入=1", ru.summary_line(ru.judge("一起去了公园", frags)))
+        self.assertIn("用上=1", ru.summary_line(ru.judge("一起去了公园", frags)))
+        self.assertIn("t)", ru.summary_line(res))
 
     def test_env_switch(self):
         old = os.environ.pop("DSH_RECALL_USAGE", None)

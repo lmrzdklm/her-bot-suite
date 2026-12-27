@@ -20,6 +20,20 @@ _EXCERPT_CHARS = 80
 _NORM_RE = re.compile(r"[^0-9a-z\u4e00-\u9fff]+")
 
 
+def estimate_tokens(text: Any) -> int:
+    """与 cost_control 归因同一口径的 token 估算（CJK≈0.6/字，ASCII≈0.25/字）。
+
+    2026-12-27 借 Cortico「按来源分摊费用」：只用于把本轮注入的记忆按
+    来源折算成估算 token，口径对齐 cost_control 的注入归因，便于互相对照。
+    """
+    s = str(text or "")
+    if not s:
+        return 0
+    cjk = sum(1 for c in s if "\u4e00" <= c <= "\u9fff" or "\u3000" <= c <= "\u303f")
+    other = len(s) - cjk
+    return max(1, int(cjk * 0.6 + other * 0.25))
+
+
 def enabled() -> bool:
     return str(os.environ.get("DSH_RECALL_USAGE", "1")).strip().lower() not in (
         "0", "off", "false", "no")
@@ -101,6 +115,8 @@ def judge(reply: Any, fragments: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "shared_grams": shared,
             "used": bool(used),
             "reply_chars": len(reply_s),
+            "fragment_tokens": estimate_tokens(f.get("text")),
+            "reply_tokens": estimate_tokens(reply_s),
             "reply_excerpt": " ".join(reply_s.split())[:_EXCERPT_CHARS],
         })
     return out
@@ -110,8 +126,11 @@ def summary_line(judged: list[dict[str, Any]]) -> str:
     if not judged:
         return "注入=0"
     used = [x for x in judged if x["used"]]
+    inj_t = sum(int(x.get("fragment_tokens") or 0) for x in judged)
+    use_t = sum(int(x.get("fragment_tokens") or 0) for x in used)
     by_id = " ".join(
         "%s:%s(%d)" % (x["source"][:4], (x["ref_id"] or "-")[:12], x["shared_grams"])
         for x in used[:4])
-    return "注入=%d 用上=%d%s" % (
-        len(judged), len(used), (" | " + by_id) if by_id else "")
+    return "注入=%d(≈%dt) 用上=%d(≈%dt)%s" % (
+        len(judged), inj_t, len(used), use_t,
+        (" | " + by_id) if by_id else "")
