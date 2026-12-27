@@ -8874,6 +8874,9 @@ class LongMemoryAgentPlugin(Star):
         "get_px_artworks", "get_px_context",
         # identity_guard：想改核心规则时只能提议、由主人审批
         "propose_identity_rule",
+        # 2026-12-27 大扫除：这三件是她自己在普通闲聊里要用的记忆工具，
+        # 和「写记忆欠账」「人格提议」「自己改错」提示词对不上就会白装。
+        "propose_memory_update", "propose_persona_change", "memory_edit",
     })
 
     # 2026-11-27 省 token：普通对话（判定 action != agent）只需要这几件。
@@ -8939,9 +8942,10 @@ class LongMemoryAgentPlugin(Star):
         own = known_tool_names()
         astrbot: list[str] = []
         plugins: list[str] = []
+        allowed = self.CHAT_REPLY_TOOLS
         for tool in self._all_active_tools():
             name = str(getattr(tool, "name", ""))
-            if not name:
+            if not name or name not in allowed:
                 continue
             (astrbot if name in own else plugins).append(name)
         return {
@@ -8964,7 +8968,11 @@ class LongMemoryAgentPlugin(Star):
         """
         from .src.extensions import known_tool_names
 
-        tools = self._all_active_tools()
+        # 只列本回合闲聊真正拿得到的工具；否则会广告一堆不在
+        # CHAT_REPLY_TOOLS 里的重型工具，模型查到也调不动。
+        allowed = self.CHAT_REPLY_TOOLS
+        tools = [tool for tool in self._all_active_tools()
+                 if str(getattr(tool, "name", "")) in allowed]
         own = known_tool_names()
         tokens = _tool_query_tokens(query)
         wanted = str(source or "").strip().lower()
