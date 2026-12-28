@@ -32,6 +32,20 @@ _TIME_SPAN_NOTE = (
     "问某件事是哪天/那阵子聊什么时，先按它摆清经过再答；没有就说记不清，别拿别处的事拼。"
 )
 
+# 2026-12-28：近况类自动注入的保鲜期（小时）。超过这个时间的旧摘要/旧话题
+# 不再当作「最近」塞给模型（数据仍在库里；检索/查询命中/工具仍可查）。
+# 起因：12-22 的旧摘要里「坐班」话题被原样注入了 6 天，小满反复提。
+_RECENT_INJECT_MAX_AGE_HOURS = 72.0
+_TOPIC_COOLDOWN_TURNS = 2
+
+
+def _older_than(ts: Any, max_age_hours: float) -> bool:
+    """时间戳超过 max_age_hours 视为陈旧；缺失/解析失败按不陈旧处理（fail-open）。"""
+    if not ts:
+        return False
+    age = timeutil.hours_since(ts)
+    return age is not None and age > max_age_hours
+
 
 # ── 任务 B：cue 预检索（2026-12-09）──────────────────────────────────
 # 借 dsh-continuity：开口之前先用「本轮这句话」检索一次，把最像的 1-3 条摆在眼前。
@@ -454,22 +468,29 @@ class ContextBuilder:
                 pass
             return ""
 
-    async def _summaries_newest(self, scope_id: str, scopes: Sequence[str], limit: int, query: str | None) -> list[Any]:
+    async def _summaries_newest(self, scope_id: str, scopes: Sequence[str], limit: int, query: str | None,
+                                max_age_hours: float | None = None) -> list[Any]:
         """注入用摘要：优先当前会话，再按新鲜度补其它会话（2026-12-02 主人定）。
 
         旧口径直接跨所有会话按 created_at 取，小注入 limit=1 时常常拿到别的群最新一条，
         私聊里会看到大群刚发生的事。现在先取当前会话的，不够再补跨会话（仍按新鲜度、
         去重、总数不超过 limit）。prefer_current_summary=False 时退回旧口径。
+        2026-12-28：非查询路径可传 max_age_hours，过旧的摘要不当作「最近」自动注入。
         """
+        def _keep(rows: list[Any]) -> list[Any]:
+            if max_age_hours is None:
+                return rows
+            return [r for r in rows
+                    if not _older_than(getattr(r, "created_at", ""), max_age_hours)]
         if not getattr(self, "prefer_current_summary", True):
-            return await self.storage.list_summaries(
-                scopes, limit, levels=(1, 2, 3), query=query, newest_first=True)
-        rows = await self.storage.list_summaries(
-            [scope_id], limit, levels=(1, 2, 3), query=query, newest_first=True)
+            return _keep(await self.storage.list_summaries(
+                scopes, limit, levels=(1, 2, 3), query=query, newest_first=True))
+        rows = _keep(await self.storage.list_summaries(
+            [scope_id], limit, levels=(1, 2, 3), query=query, newest_first=True))
         if len(rows) < limit:
             seen = {row.summary_id for row in rows}
-            for row in await self.storage.list_summaries(
-                    scopes, limit, levels=(1, 2, 3), query=query, newest_first=True):
+            for row in _keep(await self.storage.list_summaries(
+                    scopes, limit, levels=(1, 2, 3), query=query, newest_first=True)):
                 if row.summary_id in seen:
                     continue
                 rows.append(row)
@@ -649,14 +670,16 @@ class ContextBuilder:
         # 注入必须按新鲜度取（newest_first）：默认的 level DESC 会让堆积的旧格式 L3
         # 占满 limit，刚产出的紧凑摘要永远进不来 → 小注入下 summary_memory 恒为空。
         summary_rows = await self._summaries_newest(
-            scope_id, memory_scopes, summary_limit, query or None)
+            scope_id, memory_scopes, summary_limit, query or None,
+            max_age_hours=None if query.strip() else _RECENT_INJECT_MAX_AGE_HOURS)
         if query.strip():
             # 有查询词时，上面那两条是**按关键词过滤**的：当前这句话谁也匹配不上，
             # 整块记忆就是空的（已知问题：私聊里问"你群里平时聊什么"，群记忆一条没进来，
             # 它只好反问对方那个群在聊什么）。所以再补一份"最近的"，与命中的合并。
             seen_summaries = {row.summary_id for row in summary_rows}
             for row in await self._summaries_newest(
-                    scope_id, memory_scopes, summary_limit, None):
+                    scope_id, memory_scopes, summary_limit, None,
+                    max_age_hours=_RECENT_INJECT_MAX_AGE_HOURS):
                 if row.summary_id not in seen_summaries:
                     summary_rows.append(row)
                     seen_summaries.add(row.summary_id)
@@ -853,10 +876,34 @@ class ContextBuilder:
         try:
             if lean:
                 raise StopIteration  # 小注入：overview 只留当前会话，不查 topics
+            _topic_cd = getattr(self, "_topic_cooldown", None)
+            if _topic_cd is None:
+                _topic_cd = {}
+                self._topic_cooldown = _topic_cd
             for one in all_scopes[:8]:
-                rows = await self.storage.recent_topics(one, 2)
-                topics_by_scope[one] = [str(row.get("topic", "")) for row in rows
-                                        if str(row.get("topic", ""))]
+                # 多取几条再挑：跳过超过保鲜期的旧话题和连续轮次里刚占过位的
+                rows = await self.storage.recent_topics(one, 4)
+                cd = _topic_cd.setdefault(one, {})
+                picked: list[str] = []
+                for row in rows:
+                    topic = str(row.get("topic", ""))
+                    if not topic:
+                        continue
+                    if _older_than(row.get("last_at"), _RECENT_INJECT_MAX_AGE_HOURS):
+                        continue
+                    if cd.get(topic, 0) > 0:
+                        continue
+                    picked.append(topic)
+                    if len(picked) >= 2:
+                        break
+                for k in list(cd):
+                    cd[k] -= 1
+                    if cd[k] <= 0:
+                        cd.pop(k, None)
+                for topic in picked:
+                    cd[topic] = _TOPIC_COOLDOWN_TURNS
+                if picked:
+                    topics_by_scope[one] = picked
         except Exception:
             topics_by_scope = {}
         people_by_scope = {} if lean else await _scope_people(self.storage, list(all_scopes[:8]))
@@ -869,7 +916,9 @@ class ContextBuilder:
             gist = ""
             if digests:
                 top = digests[0]
-                gist = f"{top.title}：{' '.join(top.body.split())[:60]}"
+                if not _older_than(getattr(top, "created_at", ""),
+                                   _RECENT_INJECT_MAX_AGE_HOURS):
+                    gist = f"{top.title}：{' '.join(top.body.split())[:60]}"
             stat = activity.get(one) or {}
             item: dict[str, Any] = {"origin": label}
             if one == scope_id:

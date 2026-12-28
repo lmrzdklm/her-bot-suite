@@ -1867,12 +1867,20 @@ class Storage:
 
     async def recent_topics(self, scope_id: str, limit: int = 10) -> list[dict[str, Any]]:
         rows = await self._fetchall(
-            "SELECT title,hits,last_seq,created_at FROM group_topics WHERE scope_id=? ORDER BY last_seq DESC LIMIT ?",
+            "SELECT t.title,t.hits,t.last_seq,t.created_at,"
+            "(SELECT mr.occurred_at FROM message_identities mi "
+            "JOIN message_current mc ON mc.message_id=mi.message_id "
+            "JOIN message_revisions mr ON mr.revision_id=mc.revision_id "
+            "WHERE mi.scope_id=t.scope_id AND mc.scope_seq=t.last_seq "
+            "LIMIT 1) AS last_at "
+            "FROM group_topics t "
+            "WHERE t.scope_id=? ORDER BY t.last_seq DESC LIMIT ?",
             (scope_id, _limit(limit, 30)),
         )
         return [
             {"topic": str(row["title"]), "hits": int(row["hits"]),
-             "last_seq": int(row["last_seq"]), "first_seen": str(row["created_at"])}
+             "last_seq": int(row["last_seq"]), "first_seen": str(row["created_at"]),
+             "last_at": str(row["last_at"] or "")}
             for row in rows
         ]
 
