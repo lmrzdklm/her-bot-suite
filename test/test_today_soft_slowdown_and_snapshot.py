@@ -128,5 +128,56 @@ class MemorySnapshotTest(unittest.TestCase):
         self.assertIn("记忆库目前是空的", text)
 
 
+class MemoryBackupRetentionTest(unittest.TestCase):
+    def test_default_keep_is_three(self):
+        self.assertEqual(memory_snapshot.DEFAULT_KEEP, 3)
+
+    def test_create_snapshot_keeps_latest_three_and_has_snapshot_since(self):
+        import sqlite3
+        import time
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db = root / "memory.db"
+            con = sqlite3.connect(db)
+            con.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT)")
+            con.execute("INSERT INTO t (v) VALUES ('hello')")
+            con.commit()
+            con.close()
+            backups = root / "backups"
+            names = []
+            for i in range(5):
+                result = memory_snapshot.create_snapshot(db, backups, keep=3, label="daily")
+                names.append(result["name"])
+                time.sleep(0.01)
+            left = [row["name"] for row in memory_snapshot.list_snapshots(backups)]
+            self.assertEqual(len(left), 3)
+            self.assertIn(names[-1], left)
+            self.assertNotIn(names[0], left)
+            self.assertTrue(memory_snapshot.has_snapshot_since(backups, 0, label="daily"))
+            self.assertFalse(memory_snapshot.has_snapshot_since(backups, time.time() + 60, label="daily"))
+
+    def test_restore_snapshot_roundtrip(self):
+        import sqlite3
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db = root / "memory.db"
+            con = sqlite3.connect(db)
+            con.execute("CREATE TABLE t (v TEXT)")
+            con.execute("INSERT INTO t (v) VALUES ('old')")
+            con.commit()
+            con.close()
+            backups = root / "backups"
+            snap = memory_snapshot.create_snapshot(db, backups, keep=3, label="daily")
+            con = sqlite3.connect(db)
+            con.execute("UPDATE t SET v='new'")
+            con.commit()
+            con.close()
+            result = memory_snapshot.restore_snapshot(db, snap["path"], safety_copy=True)
+            con = sqlite3.connect(db)
+            self.assertEqual(con.execute("SELECT v FROM t").fetchone()[0], "old")
+            con.close()
+            self.assertTrue(Path(result["safety"]).is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -19986,15 +19986,30 @@ class LongMemoryAgentPlugin(Star):
                 if day_key != last_snapshot and self.storage is not None:
                     try:
                         backup_dir = Path(self.storage.path).parent / "backups"
-                        result = await asyncio.to_thread(
-                            _memory_snapshot.create_snapshot,
-                            self.storage.path, backup_dir,
-                            keep=_memory_snapshot.DEFAULT_KEEP, label="daily")
-                        last_snapshot = day_key
-                        logger.info("长程记忆：每日记忆快照 %s（保留 %d 份，清理 %d 份）",
-                                    Path(str(result.get("path") or "")).name,
-                                    _memory_snapshot.DEFAULT_KEEP,
-                                    len(result.get("removed") or []))
+                        # 2026-12-28：同一天重启不再多生成一份（旧逻辑每次启动都会再拍一份），
+                        # 但照常按新上限清掉多余旧快照。
+                        day_start = timeutil.now().replace(
+                            hour=0, minute=0, second=0, microsecond=0).timestamp()
+                        if _memory_snapshot.has_snapshot_since(
+                                backup_dir, day_start, label="daily"):
+                            removed = await asyncio.to_thread(
+                                _memory_snapshot.prune_snapshots,
+                                backup_dir, _memory_snapshot.DEFAULT_KEEP)
+                            last_snapshot = day_key
+                            if removed:
+                                logger.info(
+                                    "长程记忆：今日已有每日记忆快照，仅清理旧快照 %d 份（保留 %d 份）",
+                                    len(removed), _memory_snapshot.DEFAULT_KEEP)
+                        else:
+                            result = await asyncio.to_thread(
+                                _memory_snapshot.create_snapshot,
+                                self.storage.path, backup_dir,
+                                keep=_memory_snapshot.DEFAULT_KEEP, label="daily")
+                            last_snapshot = day_key
+                            logger.info("长程记忆：每日记忆快照 %s（保留 %d 份，清理 %d 份）",
+                                        Path(str(result.get("path") or "")).name,
+                                        _memory_snapshot.DEFAULT_KEEP,
+                                        len(result.get("removed") or []))
                     except Exception as error:
                         logger.warning("长程记忆：每日记忆快照失败：%s", str(error)[:160])
             except asyncio.CancelledError:
