@@ -233,7 +233,7 @@ from .src import emotion_combo as _emotion_combo  # 组合情绪语气（2026-12
 _TONE_CACHE: dict = {}
 from .src import astrna_bridge, memewiki_bridge, user_registry
 from .src.diary.service import DiaryService
-from .src import memory_export
+from .src import memory_export, memory_snapshot
 from .src import data_tools, pdf_reader, program_host
 from .src.workspace import Workspace, WorkspaceError
 from .src.works import WorksBox
@@ -11812,6 +11812,20 @@ class LongMemoryAgentPlugin(Star):
                 result["saved_to"] = str(path)
             except Exception as error:
                 logger.info("长程记忆：导出包落盘失败（不影响下载）：%s", str(error)[:120])
+            # 2026-12-28：同一份表数据顺手渲染人类可读 Markdown 快照；内容没变不重写
+            try:
+                md_text = memory_snapshot.render(tables)
+                md_path = self._exports_dir() / "memory-snapshot.md"
+                changed = await asyncio.to_thread(
+                    memory_snapshot.write_if_changed, md_path, md_text)
+                result["snapshot"] = {
+                    "saved_to": str(md_path),
+                    "changed": bool(changed),
+                    "size": len(md_text.encode("utf-8")),
+                }
+            except Exception as error:
+                logger.info("长程记忆：Markdown 快照落盘失败（不影响导出包）：%s",
+                            str(error)[:120])
         self._last_export = {"name": name, "payload": payload}
         return result
 
@@ -12615,6 +12629,14 @@ class LongMemoryAgentPlugin(Star):
         instruction = menus.get(kind, str(kind))
         if hint:
             instruction += "\n" + hint
+        if kind in {"private_chat", "poke"} and self.rules is not None:
+            # 2026-12-28：连续未回复只软降频，同时把语气收敛成「一句低压、完整、不追问」
+            try:
+                pressure_hint = self.rules.low_pressure_hint(RHYTHM_GLOBAL)
+            except Exception:
+                pressure_hint = ""
+            if pressure_hint:
+                instruction += "\n" + pressure_hint
         instruction += "\n（闲时消遣：一件小事就收手，绝不刷屏。）"
         if kind in {"news", "learn"}:
             instruction += (

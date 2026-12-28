@@ -4,7 +4,10 @@
 按「纯规则」重写，不引入任何模型成本：
 
 - 空闲门 idle_gate：刚有互动（收到消息 / 刚主动找过）后至少 N 秒才能再主动；
-- 未回复减速：对方没回时基础间隔 × 最多 max_backoff，达到 pause_after 条未回复就停；
+- 未回复软降频：对方没回时基础间隔 × 最多 max_backoff，间隔越拉越长但**不永久停发**；
+  到 pause_after 条未回复后仍按降频节奏继续（2026-12-28 借用 private_companion：
+  「未回应只逐步放大主动间隔，不要把软降频误当成硬停发」），语气另由
+  low_pressure_hint() 收敛为「一句低压、完整、不追问」；
 - 收尾静默：连续主动联系 closing_after 次仍未回 → 静默 closing_silence 秒（防自说自话）；
 - 额度按「投递」计：attempt 失败/跳过不占额度（delivered_today 只数真发出去的）；
 - 确定性抽样：hash(作用域+机会id+用途+日期)，同一机会不每 tick 重掷，避免抖动；
@@ -199,22 +202,34 @@ class ProactiveRules:
         if last_inbound and now - last_inbound < self.idle_gate:
             return self._verdict(row, False, "idle_gate", last_inbound + self.idle_gate)
         unanswered = int(row.get("unanswered", 0) or 0)
-        if unanswered >= self.pause_after:
-            # 对方一直没回：先按下一条基础间隔的 pause_after 倍暂停；到点后允许「探一句」，
-            # 并把未回复计数降到 pause_after-1（否则这道闸没有时间窗，会永久挡住）。
-            pause_until = (max(last_inbound, float(row.get("last_sent", 0.0) or 0.0))
-                           + max(1.0, float(base_interval)) * self.pause_after)
-            if now < pause_until:
-                return self._verdict(row, False, "unanswered_pause", pause_until)
-            row["unanswered"] = self.pause_after - 1
-            unanswered = int(row["unanswered"])
-            self._save()
+        # 2026-12-28：未回复只做软降频（间隔因子随未回复次数增长、封顶 max_backoff），
+        # 不再到 pause_after 就硬暂停/把计数降档。对方一直没回时仍按拉长后的间隔
+        # 偶尔探一句，同时由 low_pressure_hint 把内容收敛成低压一句。
         factor = min(self.max_backoff, 1.0 + self.backoff_step * unanswered)
         interval = max(0.0, float(base_interval)) * factor
         last_sent = float(row.get("last_sent", 0.0) or 0.0)
         if last_sent and now - last_sent < interval:
             return self._verdict(row, False, "backoff", last_sent + interval)
         return self._verdict(row, True, "ok", 0.0)
+
+    def low_pressure_hint(self, scope: str = GLOBAL) -> str:
+        """连续未回复时的语气收敛提示（给主动消息生成端拼到 hint 里）。
+
+        没未回复 → 空字符串；未回复较少 → 放轻、不催；达到 pause_after → 一句低压、
+        完整、不追问、不要求回应（借 private_companion 的「未回应只影响语气和长度」）。
+        """
+        try:
+            row = self._scope(str(scope or GLOBAL))
+            unanswered = int(row.get("unanswered", 0) or 0)
+        except Exception:
+            unanswered = 0
+        if unanswered <= 0:
+            return ""
+        if unanswered < self.pause_after:
+            return (f"（对方已经连续 {unanswered} 次没回：语气放轻，不催不追问，"
+                    f"这次只说一句完整的话。）")
+        return (f"（对方已经连续 {unanswered} 次没回：这次只说一句低压、完整的话，"
+                f"绝不追问、不要求回应，也别提对方没回这件事。）")
 
     def _verdict(self, row: dict[str, Any], allow: bool, reason: str,
                  next_at: float) -> tuple[bool, str, float]:
