@@ -592,8 +592,10 @@ class PageAPI:
         scope_ids = [scope] if scope else []
         return {
             "scope": group or "",
-            "style_rules": await self.storage.list_style_rules(scope_ids, 30),
-            "lexicon": await self.storage.list_lexicon(scope_ids, 40, known_only=False),
+            "style_rules": await self.storage.list_style_rules(
+                scope_ids, 30, include_pending=True),
+            "lexicon": await self.storage.list_lexicon(
+                scope_ids, 40, known_only=False, include_pending=True),
             "profiles": await self.storage.list_person_profiles(30),
             "mood_events": await self.storage.recent_mood_events(scope_ids, 20),
             "note": "说话风格与黑话是按群学的；人物档案与情绪记忆跨群共用一份。",

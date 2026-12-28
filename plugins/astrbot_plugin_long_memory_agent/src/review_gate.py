@@ -53,6 +53,10 @@ IRREVERSIBLE_TYPES: dict[str, str] = {
     "dream_proposal": "自动自省提案（批准后记入自省档案）",
     # 2026-12-26 重复旧记忆合并：批准后合成一条，其余旧条目归档保留（不删）
     "memory_merge": "重复旧记忆合并（批准后合成一条，原条目归档保留）",
+    # 2026-12-28 表达学习审批（借 private_companion）：新学的群风格/黑话先记候选，
+    # 主人批准后才注入运行时，避免学歪的表达直接生效。
+    "style_rule_bind": "群说话风格（批准后才注入）",
+    "lexicon_bind": "群黑话释义（批准后才注入）",
 }
 
 _TYPE_ALIASES = {
@@ -75,6 +79,10 @@ _TYPE_ALIASES = {
     "merge_memory": "memory_merge",
     "memory_dedupe": "memory_merge",
     "merge": "memory_merge",
+    "style_bind": "style_rule_bind",
+    "style_rule": "style_rule_bind",
+    "lexicon": "lexicon_bind",
+    "lexicon_meaning": "lexicon_bind",
 }
 
 

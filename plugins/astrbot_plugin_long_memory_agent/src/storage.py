@@ -142,8 +142,8 @@ CREATE TABLE IF NOT EXISTS jobs(job_id TEXT PRIMARY KEY,scope_id TEXT REFERENCES
 CREATE TABLE IF NOT EXISTS embeddings(embedding_id TEXT PRIMARY KEY,scope_id TEXT NOT NULL REFERENCES scopes(scope_id) ON DELETE CASCADE,owner_type TEXT NOT NULL,owner_id TEXT NOT NULL,model TEXT NOT NULL,dimensions INTEGER NOT NULL,vector_json TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(scope_id,owner_type,owner_id,model));
 CREATE TABLE IF NOT EXISTS stickers(sticker_id TEXT PRIMARY KEY,sha256 TEXT NOT NULL UNIQUE,path TEXT NOT NULL,mime_type TEXT NOT NULL,size_bytes INTEGER NOT NULL,metadata_json TEXT NOT NULL,created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sticker_sources(sticker_id TEXT NOT NULL REFERENCES stickers(sticker_id) ON DELETE CASCADE,message_id TEXT NOT NULL REFERENCES message_identities(message_id) ON DELETE CASCADE,PRIMARY KEY(sticker_id,message_id));
-CREATE TABLE IF NOT EXISTS group_style_rules(rule_id TEXT PRIMARY KEY,scope_id TEXT NOT NULL REFERENCES scopes(scope_id) ON DELETE CASCADE,situation TEXT NOT NULL,style TEXT NOT NULL,evidence_message_id TEXT NOT NULL DEFAULT '',hits INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(scope_id,situation,style));
-CREATE TABLE IF NOT EXISTS group_lexicon(term_id TEXT PRIMARY KEY,scope_id TEXT NOT NULL REFERENCES scopes(scope_id) ON DELETE CASCADE,term TEXT NOT NULL,meaning TEXT NOT NULL DEFAULT '',confidence REAL NOT NULL DEFAULT 0.5,evidence_message_id TEXT NOT NULL DEFAULT '',first_seen TEXT NOT NULL,last_seen TEXT NOT NULL,uses INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL,UNIQUE(scope_id,term));
+CREATE TABLE IF NOT EXISTS group_style_rules(rule_id TEXT PRIMARY KEY,scope_id TEXT NOT NULL REFERENCES scopes(scope_id) ON DELETE CASCADE,situation TEXT NOT NULL,style TEXT NOT NULL,evidence_message_id TEXT NOT NULL DEFAULT '',hits INTEGER NOT NULL DEFAULT 1,approved INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(scope_id,situation,style));
+CREATE TABLE IF NOT EXISTS group_lexicon(term_id TEXT PRIMARY KEY,scope_id TEXT NOT NULL REFERENCES scopes(scope_id) ON DELETE CASCADE,term TEXT NOT NULL,meaning TEXT NOT NULL DEFAULT '',confidence REAL NOT NULL DEFAULT 0.5,evidence_message_id TEXT NOT NULL DEFAULT '',first_seen TEXT NOT NULL,last_seen TEXT NOT NULL,uses INTEGER NOT NULL DEFAULT 1,approved INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL,UNIQUE(scope_id,term));
 CREATE TABLE IF NOT EXISTS person_profiles(person_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,display_name TEXT NOT NULL DEFAULT '',points_json TEXT NOT NULL DEFAULT '[]',know_counts INTEGER NOT NULL DEFAULT 0,first_known TEXT NOT NULL,last_known TEXT NOT NULL,updated_at TEXT NOT NULL,scope_id TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS mood_events(event_id TEXT PRIMARY KEY,scope_id TEXT NOT NULL,user_id TEXT NOT NULL DEFAULT '',valence REAL NOT NULL DEFAULT 0,arousal REAL NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT '',message_id TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS prompt_injections(injection_id TEXT PRIMARY KEY,name TEXT NOT NULL,content TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,builtin INTEGER NOT NULL DEFAULT 0,sort_order INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
@@ -283,6 +283,7 @@ class Storage:
         await self._add_scope_tag_column()
         await self._add_catalog_decay_columns()
         await self._add_usage_cache_columns()
+        await self._add_style_approval_columns()
         await self._load_table_columns()
         return self
 
@@ -1516,8 +1517,13 @@ class Storage:
 
     # -------------------------------------------- 群风格 / 黑话 / 人物档案 / 情绪记忆
     async def upsert_style_rule(self, scope_id: str, situation: str, style: str, *,
-                                evidence_message_id: str = "") -> dict[str, Any]:
-        """记一条群说话规律（同群同「情境+说法」命中就 hits+1）。"""
+                                evidence_message_id: str = "",
+                                approved: bool = True) -> dict[str, Any]:
+        """记一条群说话规律（同群同「情境+说法」命中就 hits+1）。
+
+        approved=False：新学的先落候选，不进注入，等主人在审阅闸门批准。
+        已批准的同条只累加 hits，不会被新学的候选状态降级。
+        """
         situation, style = situation.strip()[:40], style.strip()[:40]
         if not situation or not style:
             raise ValueError("situation/style 不能为空")
@@ -1527,30 +1533,50 @@ class Storage:
         async with self._write_lock:
             await self._conn().execute(
                 "INSERT INTO group_style_rules(rule_id,scope_id,situation,style,"
-                "evidence_message_id,hits,created_at,updated_at) VALUES(?,?,?,?,?,1,?,?) "
+                "evidence_message_id,hits,approved,created_at,updated_at) "
+                "VALUES(?,?,?,?,?,1,?,?,?) "
                 "ON CONFLICT(scope_id,situation,style) DO UPDATE SET hits=group_style_rules.hits+1,"
                 "evidence_message_id=CASE WHEN excluded.evidence_message_id!='' "
                 "THEN excluded.evidence_message_id ELSE group_style_rules.evidence_message_id END,"
+                "approved=CASE WHEN excluded.approved=1 THEN 1 ELSE group_style_rules.approved END,"
                 "updated_at=excluded.updated_at",
-                (rule_id, scope_id, situation, style, evidence_message_id[:64], now, now))
-        return {"rule_id": rule_id, "situation": situation, "style": style}
+                (rule_id, scope_id, situation, style, evidence_message_id[:64],
+                 1 if approved else 0, now, now))
+            cursor = await self._conn().execute(
+                "SELECT approved,hits FROM group_style_rules WHERE rule_id=?", (rule_id,))
+            row = await cursor.fetchone()
+        return {"rule_id": rule_id, "situation": situation, "style": style,
+                "approved": bool(row["approved"]) if row else bool(approved),
+                "hits": int(row["hits"] or 1) if row else 1}
 
     async def list_style_rules(self, scope_ids: "str | Sequence[str]",
-                               limit: int = 12) -> list[dict[str, Any]]:
+                               limit: int = 12, *,
+                               include_pending: bool = False) -> list[dict[str, Any]]:
         scopes = [scope_ids] if isinstance(scope_ids, str) else [s for s in scope_ids if s]
         if not scopes:
             return []
         marks = ",".join("?" for _ in scopes)
+        approved_clause = "" if include_pending else " AND approved=1"
         rows = await self._fetchall(
-            "SELECT rule_id,scope_id,situation,style,evidence_message_id,hits,updated_at "
-            f"FROM group_style_rules WHERE scope_id IN ({marks}) "
+            "SELECT rule_id,scope_id,situation,style,evidence_message_id,hits,approved,updated_at "
+            f"FROM group_style_rules WHERE scope_id IN ({marks}){approved_clause} "
             "ORDER BY hits DESC, updated_at DESC LIMIT ?",
             (*scopes, _limit(limit, 60)))
         return [{"rule_id": str(r["rule_id"]), "scope_id": str(r["scope_id"]),
                  "situation": str(r["situation"]), "style": str(r["style"]),
                  "evidence_message_id": str(r["evidence_message_id"]),
-                 "hits": int(r["hits"] or 1), "updated_at": str(r["updated_at"])}
+                 "hits": int(r["hits"] or 1), "approved": bool(r["approved"]),
+                 "updated_at": str(r["updated_at"])}
                 for r in rows]
+
+    async def approve_style_rule(self, rule_id: str) -> dict[str, Any]:
+        """主人批准后把一条候选群风格绑定进运行时（approved=1）。"""
+        async with self._write_lock:
+            cursor = await self._conn().execute(
+                "UPDATE group_style_rules SET approved=1 WHERE rule_id=?", (str(rule_id),))
+            await self._conn().commit()
+            changed = int(cursor.rowcount or 0)
+        return {"ok": bool(changed), "rule_id": str(rule_id)}
 
     async def delete_style_rule(self, rule_id: str) -> int:
         async with self._write_lock:
@@ -1560,8 +1586,13 @@ class Storage:
 
     async def upsert_lexicon(self, scope_id: str, term: str, meaning: str, *,
                              confidence: float = 0.5, evidence_message_id: str = "",
-                             bump_use: bool = False) -> dict[str, Any]:
-        """记/更新一个群内词条（黑话）。meaning 为空表示"还没搞懂"。"""
+                             bump_use: bool = False,
+                             approved: bool = True) -> dict[str, Any]:
+        """记/更新一个群内词条（黑话）。meaning 为空表示"还没搞懂"。
+
+        approved=False：新学到的释义先落候选，不注入；同词已有同义已批准释义
+        时保持已批准，释义变了才需要重新批准。
+        """
         term = term.strip()[:24]
         if not term:
             raise ValueError("term 不能为空")
@@ -1570,8 +1601,8 @@ class Storage:
         async with self._write_lock:
             await self._conn().execute(
                 "INSERT INTO group_lexicon(term_id,scope_id,term,meaning,confidence,"
-                "evidence_message_id,first_seen,last_seen,uses,updated_at) "
-                "VALUES(?,?,?,?,?,?,?,?,1,?) "
+                "evidence_message_id,first_seen,last_seen,uses,approved,updated_at) "
+                "VALUES(?,?,?,?,?,?,?,?,1,?,?) "
                 "ON CONFLICT(scope_id,term) DO UPDATE SET "
                 "meaning=CASE WHEN excluded.meaning!='' THEN excluded.meaning "
                 "ELSE group_lexicon.meaning END,"
@@ -1579,19 +1610,30 @@ class Storage:
                 "ELSE group_lexicon.confidence END,"
                 "evidence_message_id=CASE WHEN excluded.evidence_message_id!='' "
                 "THEN excluded.evidence_message_id ELSE group_lexicon.evidence_message_id END,"
+                "approved=CASE WHEN excluded.meaning!='' "
+                "AND excluded.meaning!=group_lexicon.meaning THEN excluded.approved "
+                "ELSE group_lexicon.approved END,"
                 "last_seen=excluded.last_seen,"
                 "uses=group_lexicon.uses+?, updated_at=excluded.updated_at",
                 (term_id, scope_id, term, meaning.strip()[:200], float(confidence),
-                 evidence_message_id[:64], now, now, now, 1 if bump_use else 0))
-        return {"term_id": term_id, "term": term, "meaning": meaning}
+                 evidence_message_id[:64], now, now, 1 if approved else 0, now,
+                 1 if bump_use else 0))
+            cursor = await self._conn().execute(
+                "SELECT approved FROM group_lexicon WHERE term_id=?", (term_id,))
+            row = await cursor.fetchone()
+        return {"term_id": term_id, "term": term, "meaning": meaning,
+                "approved": bool(row["approved"]) if row else bool(approved)}
 
     async def list_lexicon(self, scope_ids: "str | Sequence[str]",
-                           limit: int = 20, *, known_only: bool = True) -> list[dict[str, Any]]:
+                           limit: int = 20, *, known_only: bool = True,
+                           include_pending: bool = False) -> list[dict[str, Any]]:
         scopes = [scope_ids] if isinstance(scope_ids, str) else [s for s in scope_ids if s]
         if not scopes:
             return []
         marks = ",".join("?" for _ in scopes)
         clause = " AND meaning!=''" if known_only else ""
+        if not include_pending:
+            clause += " AND approved=1"
         rows = await self._fetchall(
             "SELECT term_id,scope_id,term,meaning,confidence,uses,first_seen,last_seen "
             f"FROM group_lexicon WHERE scope_id IN ({marks}){clause} "
@@ -1602,6 +1644,15 @@ class Storage:
                  "confidence": float(r["confidence"] or 0), "uses": int(r["uses"] or 1),
                  "first_seen": str(r["first_seen"]), "last_seen": str(r["last_seen"])}
                 for r in rows]
+
+    async def approve_lexicon(self, term_id: str) -> dict[str, Any]:
+        """主人批准后把一条黑话释义绑定进运行时（approved=1）。"""
+        async with self._write_lock:
+            cursor = await self._conn().execute(
+                "UPDATE group_lexicon SET approved=1 WHERE term_id=?", (str(term_id),))
+            await self._conn().commit()
+            changed = int(cursor.rowcount or 0)
+        return {"ok": bool(changed), "term_id": str(term_id)}
 
     async def get_lexicon_term(self, scope_id: str, term: str) -> dict[str, Any] | None:
         row = await self._fetchone(
@@ -3357,6 +3408,27 @@ class Storage:
             "ALTER TABLE usage_stats ADD COLUMN cache_hit_tokens INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE usage_stats ADD COLUMN cache_miss_tokens INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE usage_stats ADD COLUMN cache_write_tokens INTEGER NOT NULL DEFAULT 0",
+        )
+        for sql in statements:
+            try:
+                await self._conn().execute(sql)
+            except Exception:
+                pass          # 列已存在
+        try:
+            await self._conn().commit()
+        except Exception:
+            pass
+
+    async def _add_style_approval_columns(self) -> None:
+        """老库补 group_style_rules/group_lexicon 的 approved 列（2026-12-28）。
+
+        表达学习（群说话风格 / 黑话释义）先记候选、主人批准后才注入运行时。
+        老行默认 approved=1（历史已生效的保持原样），新学的由调用方显式写 0。
+        只加列、不动数据；失败静默（列已存在）。
+        """
+        statements = (
+            "ALTER TABLE group_style_rules ADD COLUMN approved INTEGER NOT NULL DEFAULT 1",
+            "ALTER TABLE group_lexicon ADD COLUMN approved INTEGER NOT NULL DEFAULT 1",
         )
         for sql in statements:
             try:

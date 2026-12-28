@@ -486,6 +486,8 @@ class LongMemoryAgentPlugin(Star):
         # 上游已删/不可用的模型（运行期拉黑，别再重试烧满 5 次）
         self._dead_providers: set[str] = set()
         self._system_prompt_support: dict[str, bool] = {}
+        # 2026-12-28 断网冷却（借栖忆）：后台模型调用撞到连接错误后短暂跳过
+        self._offline_cooldown = None
         self._system_prompt_probing: set[str] = set()
         # 任务自定义条件的临时暂存（条件代码里可用 kv_get/kv_set 记状态）
         self._condition_kv: dict[str, Any] = {}
@@ -2020,6 +2022,22 @@ class LongMemoryAgentPlugin(Star):
                 return ""
         except Exception as error:  # noqa: BLE001 - 读失败照常调用
             logger.info("长程记忆：软限额状态读取跳过（%s）", str(error)[:120])
+        # 2026-12-28 断网冷却（借栖忆）：上一轮已判定连不上时先跳过，别每轮都撞网络
+        try:
+            from .src import offline_cooldown as _oc
+            if getattr(self, "_offline_cooldown", None) is None:
+                self._offline_cooldown = _oc.OfflineCooldown()
+            _cool_left = self._offline_cooldown.active()
+            if _cool_left > 0:
+                _now_log = time.time()
+                if _now_log - float(getattr(self, "_offline_log_at", 0.0) or 0.0) >= 60.0:
+                    self._offline_log_at = _now_log
+                    logger.info(
+                        "长程记忆：网络离线冷却中（还剩 %d 秒），跳过本次模型调用",
+                        int(_cool_left))
+                return ""
+        except Exception as error:  # noqa: BLE001 - 冷却状态坏了就当没在冷却
+            logger.info("长程记忆：断网冷却检查跳过（%s）", str(error)[:120])
         if not provider_id:
             if event is not None:
                 provider_id = await self._current_provider(event)
@@ -2074,6 +2092,11 @@ class LongMemoryAgentPlugin(Star):
                     "" if raw_text is None else str(raw_text))
                 if text.strip():
                     self._record_usage(response)
+                    try:
+                        if getattr(self, "_offline_cooldown", None) is not None:
+                            self._offline_cooldown.note_success()
+                    except Exception:
+                        pass
                     try:  # 2026-12-07 取证：谁在调 + 两个提示词的长度，用来算命中上限
                         import sys as _sys
                         logger.info("长程记忆：调用方=%s provider=%s agent=%s sys=%d prompt=%d",
@@ -2136,6 +2159,22 @@ class LongMemoryAgentPlugin(Star):
                         "长程记忆：模型 %s 不可用且没有别的候选（%s）",
                         provider_id[:40], str(error)[:80],
                     )
+                # 2026-12-28 断网冷却（借栖忆）：连接类错误立刻开冷却、不再重试 5 次；
+                # 网络恢复后（冷却到期或任一次成功）自动续上，调用方不写任何水位。
+                _is_offline = False
+                try:
+                    from .src import offline_cooldown as _oc
+                    if getattr(self, "_offline_cooldown", None) is None:
+                        self._offline_cooldown = _oc.OfflineCooldown()
+                    _is_offline = _oc.looks_offline(error)
+                except Exception:
+                    pass
+                if _is_offline:
+                    _until = self._offline_cooldown.note_failure(error)
+                    logger.warning(
+                        "长程记忆：网络连不上（%s），冷却 %d 秒，期间跳过后台模型调用",
+                        str(error)[:100], int(_until - time.time()))
+                    raise RuntimeError(f"网络离线：{str(error)[:120]}") from error
                 logger.warning(
                     "长程记忆：LLM调用失败（第%d/%d次尝试）：%s",
                     attempt, max_attempts, str(error)[:200],
@@ -13150,10 +13189,16 @@ class LongMemoryAgentPlugin(Star):
                 style = str(rule.get("style", "")).strip()
                 if not situation or not style:
                     continue
-                await self.storage.upsert_style_rule(
+                saved = await self.storage.upsert_style_rule(
                     scope_id, situation, style,
-                    evidence_message_id=self._evidence_id(messages, rule.get("evidence_id")))
+                    evidence_message_id=self._evidence_id(messages, rule.get("evidence_id")),
+                    approved=False)
                 counts["style"] += 1
+                if not saved.get("approved"):
+                    await self._submit_style_binding(
+                        "style_rule_bind", saved.get("rule_id", ""), scope_id,
+                        preview="当%s时，可以%s" % (situation, style),
+                        evidence_key="rule_id")
         except Exception as error:
             logger.info("长程记忆：群风格学习失败：%s", str(error)[:120])
         # --- 黑话候选来自上面那次合并调用的结果（不再单独问一次）
@@ -13179,14 +13224,19 @@ class LongMemoryAgentPlugin(Star):
                 return 0
             data = parse_json_object_containing(raw, ("meaning", "no_info")) or {}
             if data.get("no_info"):
-                await self.storage.upsert_lexicon(scope_id, term, "", evidence_message_id=evidence)
+                await self.storage.upsert_lexicon(
+                    scope_id, term, "", evidence_message_id=evidence, approved=True)
                 return 0
             meaning = str(data.get("meaning", "")).strip()[:200]
             if not meaning:
                 return 0
-            await self.storage.upsert_lexicon(
+            saved_word = await self.storage.upsert_lexicon(
                 scope_id, term, meaning, confidence=0.6, evidence_message_id=evidence,
-                bump_use=True)
+                bump_use=True, approved=False)
+            if not saved_word.get("approved"):
+                await self._submit_style_binding(
+                    "lexicon_bind", saved_word.get("term_id", ""), scope_id,
+                    preview="%s = %s" % (term, meaning), evidence_key="term_id")
             return 1
 
         # 黑话推断**并发**跑（≤3 同时问）：省墙钟时间，调用数不变
@@ -13206,6 +13256,25 @@ class LongMemoryAgentPlugin(Star):
             logger.info("长程记忆：%s群文化学习到 风格 %d 条 / 黑话 %d 条",
                         self._conversation_key_of(scope_id), counts["style"], counts["lexicon"])
         return counts
+
+    async def _submit_style_binding(self, kind: str, item_id: str, scope_id: str,
+                                    *, preview: str, evidence_key: str) -> None:
+        """把新学的表达（群风格/黑话）交审阅闸门等主人批准；同一条不重复提单。"""
+        gate = getattr(self, "review_gate", None)
+        if gate is None or not item_id:
+            return
+        try:
+            for entry in gate.list_pending(200):
+                if str(entry.get("type") or "") != kind:
+                    continue
+                ev = entry.get("evidence") or {}
+                if str(ev.get(evidence_key) or "") == item_id:
+                    return
+            gate.submit(kind, source="群文化学习",
+                        preview=preview[:160],
+                        evidence={evidence_key: item_id, "scope_id": scope_id})
+        except Exception as error:  # noqa: BLE001 - 提单失败不影响已落候选，下次还会再提
+            logger.info("长程记忆：表达学习审批单提交失败(%s)：%s", kind, str(error)[:100])
 
     @staticmethod
     def _evidence_id(messages: "list[Any]", raw_id: Any) -> str:
@@ -20074,6 +20143,22 @@ class LongMemoryAgentPlugin(Star):
             raise RuntimeError("存储未就绪")
         kind = str(entry.get("type") or "")
         payload = dict(entry.get("evidence") or {})
+        if kind == "style_rule_bind":
+            rule_id = str(payload.get("rule_id") or "").strip()
+            if not rule_id:
+                raise ValueError("style_rule_bind 缺少 rule_id")
+            result = await self.storage.approve_style_rule(rule_id)
+            if result.get("ok"):
+                logger.info("长程记忆：群说话风格已批准注入 rule=%s", rule_id[:24])
+            return result
+        if kind == "lexicon_bind":
+            term_id = str(payload.get("term_id") or "").strip()
+            if not term_id:
+                raise ValueError("lexicon_bind 缺少 term_id")
+            result = await self.storage.approve_lexicon(term_id)
+            if result.get("ok"):
+                logger.info("长程记忆：群黑话释义已批准注入 term=%s", term_id[:24])
+            return result
         if kind == "work_send":
             # 成果箱：主人批准后才把作品真正发出去（2026-11-30）
             work_id = str(payload.get("work_id") or "").strip()
