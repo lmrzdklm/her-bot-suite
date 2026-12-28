@@ -57,6 +57,9 @@ CONFIG_DEFAULTS: dict[str, Any] = {
     },
     # 5 维全局默认花费预算的货币代码（dim -> 代码，空=主货币）。
     "budgets_cost_currency": {},
+    # 2026-12-28 软限额（借 private_companion）：用量到这个百分比只暂停后台任务，
+    # 用户当下触发的回复照常走；0=关闭。到 100% 才走原有 on_exceeded。
+    "soft_limit_pct": 85,
     "pricing": {},  # 用户自定义定价，key=provider_id，value 按 mode（见 get_pricing）
     # 分时定价策略（独立叠加层），key=provider_id 或 provider_id|model。
     # 未命中任何时间段时继续使用 pricing / 价格源 / 内置表解析出的基础定价。

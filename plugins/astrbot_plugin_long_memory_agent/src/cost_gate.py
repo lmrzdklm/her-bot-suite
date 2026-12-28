@@ -35,21 +35,35 @@ def _age_seconds(updated_at: str, now: datetime) -> float | None:
 
 def read_state(data_root: str | Path, *, max_age_seconds: float = DEFAULT_MAX_AGE,
                now: datetime | None = None) -> dict:
-    """读成本预算状态；只认「超限且够新」的状态，其余都返回未超限。"""
-    empty = {"exceeded": False, "dim": "", "metric": "", "note": "", "stale": False}
+    """读成本预算状态；只认「超限/软限额且够新」的状态，其余都当未命中。
+
+    2026-12-28 软限额：soft=真 表示用量到 soft_limit_pct%，此时调用方应只暂停
+    后台/插件内调用，用户当下那条回复仍由 cost_control 按原有预算规则放行。
+    """
+    empty = {"exceeded": False, "soft": False, "soft_dim": "", "soft_metric": "",
+             "soft_used": 0, "soft_limit": 0, "soft_ratio": 0,
+             "dim": "", "metric": "", "note": "", "stale": False}
     try:
         raw = json.loads(state_path(data_root).read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
         return empty
     if not isinstance(raw, dict):
         return empty
-    if not bool(raw.get("exceeded")):
+    exceeded = bool(raw.get("exceeded"))
+    soft = bool(raw.get("soft"))
+    if not exceeded and not soft:
         return empty
     age = _age_seconds(str(raw.get("updated_at") or ""), now or datetime.now(UTC))
     if age is not None and age > float(max_age_seconds):
         return dict(empty, stale=True)
     return {
-        "exceeded": True,
+        "exceeded": exceeded,
+        "soft": soft,
+        "soft_dim": str(raw.get("soft_dim") or ""),
+        "soft_metric": str(raw.get("soft_metric") or ""),
+        "soft_used": raw.get("soft_used") or 0,
+        "soft_limit": raw.get("soft_limit") or 0,
+        "soft_ratio": raw.get("soft_ratio") or 0,
         "dim": str(raw.get("dim") or ""),
         "metric": str(raw.get("metric") or ""),
         "note": str(raw.get("note") or ""),

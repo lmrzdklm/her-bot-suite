@@ -26,6 +26,14 @@ SELF_EVAL_SIGNALS = {"self_eval"}
 PREFERENCE_STALE_DAYS = 90
 FACT_STALE_DAYS = 180
 
+# 2026-12-28 保鲜期三档（借《知识工厂》/记忆库视频）：按变化快慢分 30/90/180 天。
+FRESHNESS_TIERS = {
+    "task": 30, "decision": 30, "joke": 30,
+    "fact": 90, "topic": 90, "conflict": 90,
+    "preference": 180, "relationship": 180, "rule": 180,
+}
+FRESHNESS_DEFAULT_DAYS = 90
+
 CONFIDENCE_FLOOR = 0.05
 CONFIDENCE_CEIL = 0.98
 
@@ -102,13 +110,26 @@ def age_days(last_confirmed_at: Any, now: Any = None) -> float | None:
     return max(0.0, (current - last).total_seconds() / 86400.0)
 
 
+def freshness_days(kind: Any = "") -> int:
+    """按条目类型取保鲜期天数（临时 30 / 外部事实 90 / 长期偏好 180，未知按 90）。"""
+    return int(FRESHNESS_TIERS.get(str(kind or "").strip().lower(),
+                                   FRESHNESS_DEFAULT_DAYS))
+
+
+def checked_date(last_confirmed_at: Any = "") -> str:
+    """把上次确认时间压成 YYYY-MM-DD；没有/认不出返回空串。"""
+    last = _parse_ts(last_confirmed_at)
+    return last.astimezone(timezone.utc).strftime("%Y-%m-%d") if last else ""
+
+
 def freshness_note(last_confirmed_at: Any, kind: Any = "", now: Any = None) -> str:
-    """偏好/事实太久没确认时，给模型一句提醒；新鲜则返回空串。"""
+    """太久没核对时，给模型一句提醒；新鲜则返回空串。"""
     days = age_days(last_confirmed_at, now)
     if days is None:
         return "上次确认时间未知，别当现在的事实说。"
-    limit = PREFERENCE_STALE_DAYS if str(kind) == "preference" else FACT_STALE_DAYS
+    limit = freshness_days(kind)
     if days > limit:
-        return "上次确认是 %d 天前（超过 %d 天），未必还有效，说之前先向对方确认。" % (
-            int(days), limit)
+        checked = checked_date(last_confirmed_at)
+        return "核对日期是 %s（已 %d 天，超过 %d 天档），未必还有效，说之前先向对方确认。" % (
+            checked or "未知", int(days), limit)
     return ""

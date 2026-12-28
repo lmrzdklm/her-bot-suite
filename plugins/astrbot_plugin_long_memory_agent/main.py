@@ -2005,6 +2005,21 @@ class LongMemoryAgentPlugin(Star):
             logger.info("长程记忆：额度用尽，跳过本次模型调用（%s）",
                         str((_budget_state or {}).get("note") or "")[:80])
             return ""
+        # 2026-12-28 软限额（借 private_companion）：费用到 soft_limit_pct 后只暂停
+        # 插件内后台调用（摘要/判定/主动等），用户当下那条回复不归这里管、照常回复。
+        try:
+            from .src import cost_gate as _cg_soft
+            _root_soft = getattr(self, "_data_root", None)
+            _gate_soft = _cg_soft.read_state(_root_soft.parent) if _root_soft is not None else {}
+            if _gate_soft.get("soft") and not _gate_soft.get("exceeded"):
+                logger.info(
+                    "长程记忆：费用已到软限额 %s%%（%s %s），暂停插件内后台调用，用户回复照常",
+                    str(_gate_soft.get("soft_ratio") or "")[:6],
+                    _gate_soft.get("soft_dim") or "预算",
+                    _gate_soft.get("soft_metric") or "")
+                return ""
+        except Exception as error:  # noqa: BLE001 - 读失败照常调用
+            logger.info("长程记忆：软限额状态读取跳过（%s）", str(error)[:120])
         if not provider_id:
             if event is not None:
                 provider_id = await self._current_provider(event)
@@ -19972,6 +19987,18 @@ class LongMemoryAgentPlugin(Star):
         gate = self.review_gate
         try:
             rows = await self.storage.memory_health_entries()
+            # 2026-12-28：报告必须带分母（扫了多少/总共多少），未扫部分不算通过
+            try:
+                total_active = int(await self.storage.count_catalog_entries())
+            except Exception as _e:  # noqa: BLE001
+                logger.info("长程记忆：体检总数读取失败（分母未知）：%s", str(_e)[:120])
+                total_active = len(rows)
+            scanned = len(rows)
+            skipped = max(0, total_active - scanned)
+            if skipped:
+                logger.warning(
+                    "长程记忆：记忆体检只扫了 %d/%d 条，还有 %d 条未扫（未扫部分不算通过）",
+                    scanned, total_active, skipped)
             proposals = _memory_health.scan(rows)
             # 2026-12-26：重复旧记忆合并（同 subject 且值相似）也走同一道审阅闸
             try:
@@ -20031,10 +20058,12 @@ class LongMemoryAgentPlugin(Star):
                     logger.info("长程记忆：体检提案提交失败：%s", str(error)[:120])
             state_after = gate.status()
             logger.info(_memory_health.summary_line(
-                proposals, pending_before, int(state_after.get("pending") or 0)))
+                proposals, pending_before, int(state_after.get("pending") or 0),
+                scanned=scanned, total=total_active))
             return {"ok": True, "proposals": len(proposals),
                     "submitted": submitted,
-                    "pending": int(state_after.get("pending") or 0)}
+                    "pending": int(state_after.get("pending") or 0),
+                    "scanned": scanned, "total": total_active, "skipped": skipped}
         except Exception as error:
             logger.warning("长程记忆：记忆体检失败（不影响主链路）：%s", str(error)[:160])
             return {"ok": False, "reason": str(error)[:120]}

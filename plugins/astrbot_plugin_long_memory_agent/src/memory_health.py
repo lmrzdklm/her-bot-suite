@@ -234,11 +234,20 @@ def scan_skills(skills: Iterable[Mapping[str, Any]], *,
 
 
 def summary_line(proposals: list[dict[str, Any]], pending_before: int = 0,
-                 pending_after: int = 0) -> str:
+                 pending_after: int = 0, scanned: int | None = None,
+                 total: int | None = None) -> str:
+    """汇总日志行。2026-12-28 借『巡检报告写分母』：查了多少/共多少，未扫部分不算通过。"""
     by_type: dict[str, int] = {}
     for item in proposals or ():
         by_type[str(item.get("type") or "")] = by_type.get(str(item.get("type") or ""), 0) + 1
-    return ("记忆体检：新增提案 %d 条（%s），待审 %d→%d" % (
+    head = "记忆体检："
+    if scanned is not None and total is not None:
+        head += "扫描 %d/%d 条" % (int(scanned), int(total))
+        skipped = max(0, int(total) - int(scanned))
+        if skipped:
+            head += "（未扫 %d 条，未扫部分不算通过）" % skipped
+        head += "，"
+    return (head + "新增提案 %d 条（%s），待审 %d→%d" % (
         len(proposals or ()),
         ("归档 %d / 取代 %d / 规则总票 %d" % (
             by_type.get("fact_archive", 0),

@@ -27,7 +27,7 @@
 from __future__ import annotations
 
 import inspect
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -136,6 +136,40 @@ def check_dimensions_dual(
         if lc > 0 and uc >= lc:
             return {"exceeded": True, "dim": dim, "metric": "cost", "limit": lc, "used": uc}
     return {"exceeded": False, "dim": None, "metric": None, "limit": 0.0, "used": 0.0}
+
+
+def soft_level(candidates: Iterable[tuple[str, str, float, float]],
+               soft_pct: float) -> dict[str, Any]:
+    """软限额判定（纯函数）：未超限但用量达到 soft_pct% 的维度里挑比例最高的。
+
+    candidates: (dim, metric, used, limit) 列表；limit<=0 视为不限，跳过。
+    soft_pct<=0 或 >=100 关闭。返回 {"soft": bool, "soft_dim", "soft_metric",
+    "soft_used", "soft_limit", "soft_ratio"}。
+    """
+    out: dict[str, Any] = {"soft": False, "soft_dim": None, "soft_metric": None,
+                           "soft_used": 0.0, "soft_limit": 0.0, "soft_ratio": 0.0}
+    try:
+        pct = float(soft_pct or 0)
+    except (TypeError, ValueError):
+        return out
+    if pct <= 0 or pct >= 100:
+        return out
+    best = 0.0
+    for dim, metric, used, limit in candidates or ():
+        try:
+            lim = float(limit or 0)
+            use = float(used or 0)
+        except (TypeError, ValueError):
+            continue
+        if lim <= 0 or use <= 0:
+            continue
+        ratio = use * 100.0 / lim
+        if ratio >= pct and ratio > best:
+            best = ratio
+            out = {"soft": True, "soft_dim": str(dim), "soft_metric": str(metric),
+                   "soft_used": use, "soft_limit": lim,
+                   "soft_ratio": round(ratio, 1)}
+    return out
 
 
 def _groups_cost(
@@ -442,6 +476,12 @@ class BudgetMixin:
             "fallback_token_limit": 0,
             "stop_message": "",
             "rule_idx": -1,
+            "soft": False,
+            "soft_dim": None,
+            "soft_metric": None,
+            "soft_used": 0.0,
+            "soft_limit": 0.0,
+            "soft_ratio": 0.0,
         }
         try:
             limits_t = self.get_budgets()
@@ -550,9 +590,16 @@ class BudgetMixin:
                                 "rule_idx": idx,
                             }
                     # 命中且未超限 → 不再继续扫其他 override，也不评估全局
+                    soft = soft_level(
+                        [(f"override:{idx}", "token", used_t, lt),
+                         (f"override:{idx}", "cost", used_c,
+                          _convert(lc, str(ov.get("cost_currency") or "") or main_cur,
+                                   main_cur, rates) if lc > 0 else 0)],
+                        float(get_config(cfg, "soft_limit_pct", 85) or 0))
                     return {
                         **zero,
                         "on_exceeded": default_on_exceeded(cfg),
+                        **soft,
                     }
 
             # ===== 2. 全局 5 维 =====
@@ -643,6 +690,15 @@ class BudgetMixin:
             result["fallback_token_limit"] = 0
             result["stop_message"] = ""
             result["rule_idx"] = -1
+            if not result.get("exceeded"):
+                candidates = []
+                for _d in _DIM_ORDER:
+                    candidates.append((_d, "token", used_t_map.get(_d, 0.0),
+                                       limits_t.get(_d, 0.0)))
+                    candidates.append((_d, "cost", used_c_map.get(_d, 0.0),
+                                       limits_c.get(_d, 0.0)))
+                result.update(soft_level(
+                    candidates, float(get_config(cfg, "soft_limit_pct", 85) or 0)))
             return result
         except Exception as e:
             # 预算检查是资损防线：静默返回「未超限」等于防线失效，必须留痕。

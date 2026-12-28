@@ -21,6 +21,12 @@ def build_state(result: dict | None, *, now: datetime | None = None) -> dict:
     stamp = (now or datetime.now(UTC)).astimezone(UTC)
     return {
         "exceeded": bool(result.get("exceeded")),
+        "soft": bool(result.get("soft")),
+        "soft_dim": str(result.get("soft_dim") or ""),
+        "soft_metric": str(result.get("soft_metric") or ""),
+        "soft_used": result.get("soft_used") if result.get("soft_used") is not None else 0,
+        "soft_limit": result.get("soft_limit") if result.get("soft_limit") is not None else 0,
+        "soft_ratio": result.get("soft_ratio") if result.get("soft_ratio") is not None else 0,
         "dim": str(result.get("dim") or ""),
         "on_exceeded": str(result.get("on_exceeded") or ""),
         "metric": str(result.get("metric") or ""),

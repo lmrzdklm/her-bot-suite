@@ -1462,10 +1462,13 @@ def _catalog(value: CatalogEntry, origin: str = "本群", with_tier: bool = Fals
         item["layer"] = "must_remember"
     # 过期提示也进自动注入块（12-16 已有 freshness_note，这里接上）
     try:
-        from .feedback_learning import freshness_note as _fresh
+        from .feedback_learning import freshness_note as _fresh, checked_date as _checked
         _hint = _fresh(getattr(value, "last_confirmed_at", ""), value.kind)
         if _hint:
             item["freshness"] = _hint
+        _checked_at = _checked(getattr(value, "last_confirmed_at", ""))
+        if _checked_at:
+            item["checked_at"] = _checked_at
     except Exception:
         pass
     return _escape(item)
