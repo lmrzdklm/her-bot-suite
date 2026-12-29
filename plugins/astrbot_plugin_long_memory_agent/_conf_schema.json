@@ -414,6 +414,16 @@
     "description": "允许私聊进入统一记忆与回复链路",
     "default": true
   },
+  "other_messages_only_in_dialog": {
+    "type": "bool",
+    "description": "除主人以外的人的消息只在对话中才记（群里闲聊不记；私聊、@/唤醒、最近对话窗口内照记；主人和自家 bot 始终照记）",
+    "default": true
+  },
+  "other_dialog_window_seconds": {
+    "type": "int",
+    "description": "对话窗口（秒）：一次 @/唤醒或 bot 发言后这么久内的群消息算在对话里（默认 600）",
+    "default": 600
+  },
   "auto_handle_requests": {
     "type": "bool",
     "description": "记录好友申请/群邀请等事件供LLM主动查询处理",

@@ -285,6 +285,9 @@ class PluginConfig:
     self_reflect_interval_hours: int
     mood_update_minutes: int
     enable_private_memory: bool
+    # 2026-12-29 主人：除主人外的消息只在"对话时"才记（群里闲聊不记）
+    other_messages_only_in_dialog: bool
+    other_dialog_window_seconds: int
     auto_handle_requests: bool
     proactive_interval_minutes: int
     heartbeat_interval_seconds: int
@@ -460,6 +463,8 @@ class PluginConfig:
             self_reflect_interval_hours=_int(d.get("self_reflect_interval_hours"), 6, 0, 72),
             mood_update_minutes=_int(d.get("mood_update_minutes"), 60, 0, 1440),
             enable_private_memory=bool(d.get("enable_private_memory", True)),
+            other_messages_only_in_dialog=_flag(d.get("other_messages_only_in_dialog"), True),
+            other_dialog_window_seconds=_int(d.get("other_dialog_window_seconds"), 600, 0, 86400),
             auto_handle_requests=bool(d.get("auto_handle_requests", True)),
             proactive_interval_minutes=_int(d.get("proactive_interval_minutes"), 15, 0, 720),
             heartbeat_interval_seconds=_int(d.get("heartbeat_interval_seconds"), 120, 0, 3600),

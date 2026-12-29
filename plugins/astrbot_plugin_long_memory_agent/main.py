@@ -495,6 +495,8 @@ class LongMemoryAgentPlugin(Star):
         self._dangling: dict[str, followup.Dangling] = {}
         # 待展开的合并转发：按会话累积（攒批时逐条覆盖会丢掉先前的转发）
         self._pending_forwards: dict[str, list[str]] = {}
+        # 2026-12-29 主人：除主人外的消息只在“对话时”才记（群里闲聊不记）
+        self._dialog_until: dict[str, float] = {}
         # 单实例守卫：重装/重载可能留下旧实例的循环在跑（已知问题：v0.32.6 旧实例与
         # v0.33.x 新实例并存，日志两套行号、旧实例抱死配置烧 5/5、抢日程）
         self._instance_id = ""
@@ -2760,6 +2762,19 @@ class LongMemoryAgentPlugin(Star):
                 logger.info("长程记忆：Embedding provider 已就绪（延迟补绑成功）")
                 return
 
+    def _mark_dialog(self, conversation: str) -> None:
+        """标记某会话刚发生了一轮对话（@/唤醒/私聊/bot 发言）。"""
+        try:
+            window = int(getattr(self.settings, "other_dialog_window_seconds", 600) or 0)
+        except Exception:
+            window = 600
+        if window <= 0:
+            window = 600
+        self._dialog_until[str(conversation or "")] = time.monotonic() + window
+
+    def _in_dialog(self, conversation: str) -> bool:
+        return float(self._dialog_until.get(str(conversation or ""), 0.0) or 0.0) > time.monotonic()
+
     @filter.event_message_type(filter.EventMessageType.ALL)
     @filter.platform_adapter_type(
         filter.PlatformAdapterType.AIOCQHTTP | filter.PlatformAdapterType.WEBCHAT,
@@ -2852,6 +2867,28 @@ class LongMemoryAgentPlugin(Star):
                 normalized = _dc.replace(normalized, text=_t.split("]")[0] + "]")
             except Exception:
                 pass
+        # 2026-12-29 主人：除主人以外的人的消息，只在“对话时”才记录
+        # （私聊 / @或唤醒 / 最近对话窗口内）。群里平时闲聊不记。
+        # 主人、自己和自家 bot（小鱼/小满）始终照记。
+        try:
+            from .src.dialog_gate import should_record as _should_record, starts_dialog as _starts_dialog
+            _sid = str(event.get_sender_id() or "")
+            _selfsid = str(event.get_self_id() or "")
+            _conv = self._conversation_key(event)
+            _private = self._is_private_chat(event)
+            _wake = bool(getattr(event, "is_at_or_wake_command", False)) or _private
+            _kw = dict(sender_id=_sid, self_id=_selfsid,
+                       owner_ids=self.settings.owner_ids,
+                       is_private=_private, is_wake=_wake)
+            if _starts_dialog(**_kw):
+                self._mark_dialog(_conv)
+            if not _should_record(**_kw, in_dialog=self._in_dialog(_conv),
+                                  enabled=bool(getattr(self.settings,
+                                                       "other_messages_only_in_dialog", True))):
+                logger.info("长程记忆：%s 非对话消息不记录（sender=%s）", _conv, _sid)
+                return
+        except Exception as _e:
+            logger.info("长程记忆：对话记录闸异常（照常记录）：%s", str(_e)[:80])
         assert self.ingest and self.retrieval and self.interactions
         stored = await self.ingest.ingest(normalized)
         # 2026-11-30 身体影子：先推进状态（影子模式只记日志，不影响回复）
@@ -2871,6 +2908,8 @@ class LongMemoryAgentPlugin(Star):
         self._note_dangling_reply(str(stored.scope_id))
         self._known_scopes[self._conversation_key(event)] = stored.scope_id
         is_self_message = str(stored.sender_id) == str(event.get_self_id())
+        if is_self_message:
+            self._mark_dialog(self._conversation_key(event))
         # 2026-11-28：对方回话了 → 主动节奏策略清掉「未回复/收尾静默」计数
         if self.rules is not None and not is_self_message:
             try:
@@ -2952,6 +2991,8 @@ class LongMemoryAgentPlugin(Star):
             self._record_sister_home(event)
         except Exception:
             pass
+        if is_wake:
+            self._mark_dialog(self._conversation_key(event))
         # 2026-11-27 主人要求：私聊只接主人和 2164057009（小鱼），陌生人直接不理。
         # 名单在 config 的 private_allow_ids，留空 = 不限制。必须 stop_event，
         # 否则插件放手后 AstrBot 默认管线会替她回一句。
@@ -12862,6 +12903,7 @@ class LongMemoryAgentPlugin(Star):
                 parts=[], event_type="message.created",
             ), f"self-out:{scope_id}:{int(time.time() * 1000)}")
             self._known_scopes.setdefault(conversation, scope_id)
+            self._mark_dialog(conversation)
         except Exception as error:
             logger.info("长程记忆：记录自己发出的消息失败（不影响发送）：%s",
                         str(error)[:120])
